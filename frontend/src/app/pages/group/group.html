@@ -1,0 +1,38 @@
+<section class="group-page">
+  @if (group(); as group) {
+    <header class="group-header">
+      <div>
+        <p class="eyebrow">Private group</p>
+        <h1>{{ group.name }}</h1>
+        <p class="description">{{ group.description }}</p>
+      </div>
+      <div class="header-actions">
+        <button class="upload-button" type="button">
+          <span aria-hidden="true">＋</span> Upload
+        </button>
+      </div>
+    </header>
+
+    @if (!isCreator()) {
+      <div class="group-leave-row">
+        <button class="leave-button" type="button" [disabled]="updating()" (click)="leaveGroup()">Leave group</button>
+      </div>
+    }
+
+    @if (isAdmin()) {
+      <app-group-access
+        [group]="group"
+        [isCreator]="isCreator()"
+        [admins]="admins()"
+        [updating]="updating()"
+        (invite)="modifyAccess($event, 'add')"
+        (action)="runMemberAction($event.email, $event.action)"
+      ></app-group-access>
+    }
+
+    <div class="empty-gallery">
+      <h2>No photos yet</h2>
+      <p>Photos shared in this group will appear here.</p>
+    </div>
+  }
+</section>

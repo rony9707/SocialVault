@@ -1,0 +1,40 @@
+:host { display: block; }
+.admin-panel { margin-top:24px;border:1px solid #e9ecf4;border-radius:22px;background:white;padding:26px;box-shadow:0 10px 30px rgba(31,38,68,.06); }
+.admin-heading { display:flex;align-items:center;justify-content:space-between;gap:16px; }
+.admin-heading h2 { margin:4px 0 0;font-size:24px; }
+.eyebrow { color:#7559ff;text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:800; }
+.member-count { color:#777e91;background:#f5f6fa;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700; }
+.group-meta { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0;padding:18px 0;border-block:1px solid #edf0f6; }
+.group-meta div { display:grid;gap:5px; }
+.group-meta dt { color:#9297a8;font-size:12px;text-transform:uppercase;font-weight:800; }
+.group-meta dd { margin:0;font-weight:700;overflow-wrap:anywhere; }
+.invite-form { display:grid;gap:8px; }
+.invite-form label { font-size:13px;font-weight:800; }
+.invite-form > div { display:flex;gap:8px; }
+.invite-form input { flex:1;min-width:0;border:1px solid #dde1ed;border-radius:12px;padding:11px 12px;outline:none; }
+.invite-form input:focus { border-color:#7559ff;box-shadow:0 0 0 3px rgba(117,89,255,.12); }
+.invite-form button { border:0;border-radius:12px;padding:10px 16px;color:white;background:#7559ff;font-weight:800;cursor:pointer;  }
+.access-list { display:grid;gap:8px;margin-top:22px; }
+.access-row { display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #edf0f6;border-radius:14px;padding:12px; }
+.person { display:flex;align-items:center;gap:10px;min-width:0;flex:1; }
+.person-avatar { width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:50%;color:white;font-weight:800; }
+.person div { display:grid;min-width:0; }
+.person strong { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.person small { color:#777e91; }
+.member-actions { position:relative;display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto; }
+.member-menu-button { width:36px;height:36px;border:1px solid #e1e4ee;border-radius:10px;color:#62677a;background:#fff;font-size:22px;line-height:36px;padding:0;display:grid;place-items:center;cursor:pointer; }
+.member-menu-button:hover,.member-menu-button[aria-expanded="true"] { border-color:#cfc6ff;color:#6545d8;background:#f7f5ff; }
+.member-menu { position:absolute;z-index:20;top:42px;right:0;width:180px;display:grid;gap:3px;border:1px solid #e9ecf4;border-radius:12px;background:#fff;padding:6px;box-shadow:0 14px 38px rgba(31,38,68,.16); }
+.member-menu button { width:100%;border:0;border-radius:8px;padding:9px 10px;color:#3f4355;background:transparent;text-align:left;font-size:13px;font-weight:700;cursor:pointer; }
+.member-menu button:hover { background:#f5f3ff;color:#6545d8; }
+.member-menu button.danger { color:#b52d41; }
+.member-menu button.danger:hover { background:#fff1f3;color:#9d2434; }
+@media(max-width:600px){
+  .admin-panel { padding:18px 14px; }
+  .group-meta { grid-template-columns:1fr; }
+  .invite-form > div { flex-direction:column; }
+  .access-row { align-items:center; }
+  .person div { min-width:0; }
+  .member-actions { width:auto; }
+  .member-menu { right:0; }
+}

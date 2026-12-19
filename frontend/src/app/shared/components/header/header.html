@@ -1,0 +1,29 @@
+<header class="topbar">
+  <a class="brand" routerLink="/dashboard" aria-label="SocialVault home">
+    <span class="brand-mark">
+      <span class="brand-icon">S</span>
+    </span>
+    <span class="brand-name">Social<span>Vault</span></span>
+  </a>
+
+  <nav class="account-actions">
+    @if (clerk.signedIn()) {
+      <a class="nav-link" routerLink="/dashboard">
+        <span class="nav-icon">🏠</span>
+        Home
+      </a>
+
+      <a class="profile-btn" routerLink="/profile">
+        <span class="profile-icon">👤</span>
+        Profile
+      </a>
+
+      <app-group-notifications></app-group-notifications>
+
+      <button class="logout-btn" type="button" (click)="logout()">
+        <span>↪</span>
+        Logout
+      </button>
+    }
+  </nav>
+</header>

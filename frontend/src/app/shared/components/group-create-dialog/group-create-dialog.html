@@ -1,0 +1,42 @@
+<div class="dialog-backdrop" (click)="cancelled.emit()">
+  <section
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-group-title"
+    (click)="$event.stopPropagation()"
+  >
+    <button class="close" type="button" (click)="cancelled.emit()" aria-label="Close">×</button>
+    <p class="eyebrow">New space</p>
+    <h2 id="create-group-title">Create a group</h2>
+    <p class="description">Give your group a name to get started.</p>
+    <form (submit)="submit($event)">
+      <label for="group-name">Group name</label>
+      <input
+        id="group-name"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+        placeholder="e.g. Weekend crew"
+        autocomplete="off"
+        autofocus
+      />
+      <label for="group-description">Description</label>
+      <textarea
+        id="group-description"
+        [value]="description()"
+        (input)="description.set($any($event.target).value)"
+        placeholder="What is this group for?"
+        rows="3"
+      ></textarea>
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
+      <div class="actions">
+        <button class="cancel" type="button" (click)="cancelled.emit()">Cancel</button>
+        <button class="create" type="submit" [disabled]="submitting()">
+          {{ submitting() ? 'Creating...' : 'Create group' }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

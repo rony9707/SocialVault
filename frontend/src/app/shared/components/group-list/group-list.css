@@ -1,0 +1,19 @@
+.empty { text-align:center;padding:70px 20px;border:1px dashed #d9ddea;border-radius:22px;background:white; }
+.empty-icon { width:48px;height:48px;display:grid;place-items:center;margin:auto;border:0;border-radius:50%;color:white;background:#7559ff;font-size:28px;cursor:pointer;box-shadow:0 8px 22px rgba(117,89,255,.25); }
+.empty-icon--muted { background:#aeb3c2;cursor:default;box-shadow:none; }
+.grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px; }
+.group-card { overflow:hidden;border:1px solid #e8eaf3;border-radius:18px;background:white;box-shadow:0 8px 24px rgba(31,38,68,.055);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }
+.group-card:hover { transform:translateY(-3px);border-color:#d9d3fa;box-shadow:0 16px 34px rgba(31,38,68,.11); }
+.card-link { color:inherit;text-decoration:none;display:block; }
+.cover { height:118px;display:grid;place-items:center;background:linear-gradient(135deg,#6855d9,#a86be8);position:relative;overflow:hidden; }
+.cover::after { content:'';position:absolute;width:150px;height:150px;border:1px solid rgba(255,255,255,.18);border-radius:50%;right:-70px;bottom:-95px; }
+.cover-mark { width:58px;height:58px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.32);border-radius:18px;color:white;background:rgba(255,255,255,.12);font-size:30px;font-weight:800;backdrop-filter:blur(6px); }
+.card-copy { padding:16px 18px 12px; }
+.card-title-row { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.card-copy h3 { min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;letter-spacing:-.3px; }
+.card-copy p { margin:5px 0 0;color:#8a90a1;font-size:13px; }
+.group-card { position:relative; }
+.delete { position:absolute;right:12px;bottom:12px;width:32px;height:32px;display:grid;place-items:center;border:1px solid #eceef5;border-radius:9px;color:#777e91;background:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(31,38,68,.06); }
+.delete:hover { color:#b52d41;border-color:#ffd8de;background:#fff7f8; }
+.card-copy { padding-right:52px; }
+@media(max-width:760px){.grid{grid-template-columns:1fr}.cover{height:108px}}

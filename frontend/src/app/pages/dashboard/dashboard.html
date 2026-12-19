@@ -1,0 +1,38 @@
+<section class="dashboard">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Your private photo space</p>
+      <h1>Good moments, shared instantly.</h1>
+      <p>Collect and share photos with the people who matter.</p>
+    </div>
+  </div>
+  <app-alert [message]="error()" kind="error" (dismissed)="error.set('')"></app-alert>
+  @if (loading()) {
+    <div class="loading-grid">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
+  } @else {
+    <div class="section-heading">
+      <h2>Your groups</h2>
+      <div class="group-tools">
+        <input
+          class="search"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+          placeholder="Search groups"
+          aria-label="Search groups"
+        />
+        <button class="add-button" type="button" (click)="openCreateDialog()" aria-label="Create group">+</button>
+      </div>
+    </div>
+    <app-group-list
+      [groups]="groups()"
+      [visibleGroups]="filteredGroups()"
+      (create)="openCreateDialog()"
+      (delete)="deleteGroup($event)"
+    ></app-group-list>
+  }
+</section>
+<ng-container #dialogHost></ng-container>

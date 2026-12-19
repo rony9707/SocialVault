@@ -1,0 +1,24 @@
+<div class="notifications">
+  <button class="notification-button" type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-label="Group invitations">
+    <span aria-hidden="true">🔔</span>
+    <span class="notification-count">{{ presence.pendingInvites().length }}</span>
+  </button>
+  @if (open()) {
+    <div class="notification-popover">
+      <div class="popover-heading">
+        <strong>Group invitations</strong>
+        <span>{{ presence.pendingInvites().length }} pending</span>
+      </div>
+      @if (presence.pendingInvites().length) {
+        @for (invite of presence.pendingInvites(); track invite.groupId) {
+          <a class="invite-item" routerLink="/profile" (click)="close()">
+            <strong>{{ invite.groupName }}</strong>
+            <small>Pending invitation</small>
+          </a>
+        }
+      } @else {
+        <p class="no-notifications">No pending invitations</p>
+      }
+    </div>
+  }
+</div>

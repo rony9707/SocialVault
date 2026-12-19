@@ -1,0 +1,10 @@
+:host { position:fixed;z-index:2000;top:84px;right:20px;pointer-events:none; }
+.notification-stack { width:min(360px,calc(100vw - 40px));display:grid;gap:10px; }
+.notification { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;border:1px solid #dfe3ef;border-radius:14px;padding:12px 14px;color:#454b60;background:#fff;box-shadow:0 16px 45px rgba(31,38,68,.18);pointer-events:auto; }
+.notification--success { border-color:#bde5ca;background:#f3fbf6;color:#287249; }
+.notification--error { border-color:#ffcbd4;background:#fff3f5;color:#94283a; }
+.notification__icon { width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:#fff;background:#777e91;font-weight:800; }
+.notification--success .notification__icon { background:#49af78; }
+.notification--error .notification__icon { background:#d84e60; }
+.notification button { border:0;color:inherit;background:transparent;font-size:20px;cursor:pointer; }
+@media(max-width:600px){ :host{top:76px;right:12px;} .notification-stack{width:calc(100vw - 24px);} }

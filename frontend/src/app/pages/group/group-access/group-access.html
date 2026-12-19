@@ -1,0 +1,49 @@
+<section class="admin-panel" aria-labelledby="access-title">
+  <div class="admin-heading">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h2 id="access-title">Group access</h2>
+    </div>
+    <span class="member-count">{{ group().access?.length || 0 }} with access</span>
+  </div>
+
+  <dl class="group-meta">
+    <div><dt>Created by</dt><dd>{{ group().createdBy.email }}</dd></div>
+    <div><dt>Created</dt><dd>{{ group().createdAt | date: 'mediumDate' }}</dd></div>
+  </dl>
+
+  <form class="invite-form" (submit)="submitInvite($event)">
+    <label for="invite-email">Invite a person</label>
+    <div>
+      <input id="invite-email" type="email" [value]="inviteEmail()" (input)="inviteEmail.set($any($event.target).value)" placeholder="person@example.com" />
+      <button type="submit" [disabled]="updating()">Invite</button>
+    </div>
+  </form>
+
+  <div class="access-list">
+    @for (email of group().access; track email) {
+      <div class="access-row">
+        <div class="person">
+          <span class="person-avatar" [ngStyle]="avatarStyle(email)">{{ email.slice(0, 1).toUpperCase() }}</span>
+          <div>
+            <strong>{{ email }}</strong>
+            <small>{{ email === group().createdBy.email ? 'Creator · Admin' : isAdminEmail(email) ? 'Admin' : 'Member' }}</small>
+          </div>
+        </div>
+        @if (email !== group().createdBy.email && isCreator()) {
+          <div class="member-actions">
+            <button class="member-menu-button" type="button" [attr.aria-expanded]="openActionsEmail() === email" aria-haspopup="menu" [attr.aria-label]="'Actions for ' + email" (click)="toggleActions(email)">⋯</button>
+            @if (openActionsEmail() === email) {
+              <div class="member-menu" role="menu">
+                <button type="button" role="menuitem" [disabled]="updating()" (click)="runAction(email, isAdminEmail(email) ? 'removeadmin' : 'makeadmin')">
+                  {{ isAdminEmail(email) ? 'Remove admin' : 'Make admin' }}
+                </button>
+                <button class="danger" type="button" role="menuitem" [disabled]="updating()" (click)="runAction(email, 'remove')">Remove from group</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

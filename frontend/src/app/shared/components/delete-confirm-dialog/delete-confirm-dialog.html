@@ -1,0 +1,12 @@
+<div class="dialog-backdrop" (click)="cancelled.emit()">
+  <section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" (click)="$event.stopPropagation()">
+    <div class="icon" aria-hidden="true">!</div>
+    <p class="eyebrow">Permanent action</p>
+    <h2 id="delete-title">Delete {{ groupName || 'this group' }}?</h2>
+    <p>This removes the group and cannot be undone.</p>
+    <div class="actions">
+      <button class="cancel" type="button" (click)="cancelled.emit()">Cancel</button>
+      <button class="delete" type="button" (click)="confirmed.emit()">Delete group</button>
+    </div>
+  </section>
+</div>

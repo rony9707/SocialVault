@@ -1,0 +1,19 @@
+:host { display: block; margin: 20px 0; }
+.alert {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #dce1ef;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #4e5366;
+  background: #f7f8fc;
+}
+.alert--error { border-color: #ffd0d8; color: #94283a; background: #fff3f5; }
+.alert--success { border-color: #bee8cc; color: #287249; background: #f1fbf5; }
+.alert__icon { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; color: white; background: #777e91; font-weight: 800; }
+.alert--error .alert__icon { background: #d84e60; }
+.alert--success .alert__icon { background: #49af78; }
+.alert__message { font-weight: 700; }
+.alert button { border: 0; background: transparent; color: inherit; font-size: 22px; cursor: pointer; }

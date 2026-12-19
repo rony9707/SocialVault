@@ -1,0 +1,48 @@
+.app-shell {
+  min-height: 100dvh;
+}
+main {
+  height: calc(100dvh - var(--header-height));
+  overflow: visible;
+}
+
+.device-message {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f7f8fc;
+}
+
+.device-message__card {
+  max-width: 520px;
+  padding: 40px;
+  border: 1px solid #e9ecf4;
+  border-radius: 24px;
+  background: white;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(31, 38, 68, 0.1);
+}
+
+.device-message__icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+  border-radius: 18px;
+  color: white;
+  background: linear-gradient(135deg, #7955ff, #a45bff);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.device-message h1 {
+  margin: 0;
+}
+
+.device-message p {
+  margin: 12px 0 0;
+  color: #62677a;
+  line-height: 1.6;
+}

@@ -1,0 +1,80 @@
+<section class="profile-page">
+  @if (loading()) {
+    <app-profile-loader></app-profile-loader>
+  } @else if (error()) {
+    <div class="profile-error" role="alert">
+      <span class="error-icon" aria-hidden="true">!</span>
+      <div>
+        <h1>Unable to load profile</h1>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="secondary-button" (click)="retry()">Try again</button>
+    </div>
+  } @else if (user(); as profile) {
+    <header class="profile-hero">
+      <div class="hero-background" aria-hidden="true"></div>
+      <div class="profile-summary">
+        @if (profile.imageUrl) {
+          <img class="profile-avatar" [src]="profile.imageUrl" alt="" />
+        } @else {
+          <div class="profile-avatar avatar-fallback">{{ initials(profile) }}</div>
+        }
+        <div class="profile-heading">
+          <h1>{{ profile.fullName || 'SocialVault user' }}</h1>
+          <p>{{ profile.primaryEmailAddress?.emailAddress || 'No email address' }}</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="profile-content">
+      @if (pendingInvites().length) {
+        <section class="account-card invites-card" aria-labelledby="invites-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">Notifications</p>
+              <h2 id="invites-title">Group invites</h2>
+            </div>
+          </div>
+          <div class="invite-list">
+            @for (invite of pendingInvites(); track invite.groupId) {
+              <div class="invite-row">
+                <div><strong>{{ invite.groupName }}</strong><small>Invited to join</small></div>
+                <div class="invite-actions">
+                  <button type="button" (click)="respondInvite(invite.groupId, 'reject')">Decline</button>
+                  <button class="accept" type="button" (click)="respondInvite(invite.groupId, 'accept')">Accept</button>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+      <section class="account-card" aria-labelledby="account-details-title">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">Account</p>
+            <h2 id="account-details-title">Profile details</h2>
+          </div>
+        </div>
+
+        <dl class="details-list">
+          <div>
+            <dt>Name</dt>
+            <dd>{{ profile.fullName || 'Not set' }}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ profile.primaryEmailAddress?.emailAddress || 'Not available' }}</dd>
+          </div>
+          <div>
+            <dt>Member since</dt>
+            <dd>{{ createdAt(profile) }}</dd>
+          </div>
+          <div>
+            <dt>Last login</dt>
+            <dd>{{ lastLogin(profile) }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  }
+</section>

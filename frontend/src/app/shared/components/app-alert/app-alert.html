@@ -1,0 +1,7 @@
+@if (message()) {
+  <div class="alert" [class.alert--error]="kind() === 'error'" [class.alert--success]="kind() === 'success'" role="alert">
+    <span class="alert__icon" aria-hidden="true">{{ kind() === 'error' ? '!' : kind() === 'success' ? '✓' : 'i' }}</span>
+    <span class="alert__message">{{ message() }}</span>
+    <button type="button" (click)="dismissed.emit()" aria-label="Dismiss">×</button>
+  </div>
+}

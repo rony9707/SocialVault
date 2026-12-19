@@ -1,0 +1,15 @@
+@if (device.isSupported()) {
+  <div class="app-shell">
+    <app-header></app-header>
+    <main><router-outlet /></main>
+    <app-notifications></app-notifications>
+  </div>
+} @else {
+  <section class="device-message" role="status">
+    <div class="device-message__card">
+      <span class="device-message__icon" aria-hidden="true">S</span>
+      <h1>SocialVault</h1>
+      <p>{{ device.message }}</p>
+    </div>
+  </section>
+}
