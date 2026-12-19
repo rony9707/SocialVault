@@ -75,16 +75,9 @@
 }
 .loading-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  place-items: center;
 }
-.skeleton {
-  height: 240px;
-  border-radius: 20px;
-  background: linear-gradient(90deg, #edf0f5, #f8f9fb, #edf0f5);
-  background-size: 200% 100%;
-  animation: pulse 1.4s infinite;
-}
+
 @keyframes pulse {
   to {
     background-position: -200% 0;
@@ -113,5 +106,4 @@
     width: auto;
     min-width: 0;
   }
-  .loading-grid { grid-template-columns: 1fr; }
 }

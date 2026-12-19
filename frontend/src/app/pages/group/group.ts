@@ -3,7 +3,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ClerkService } from '../../shared/services/clerk.service';
 import { GroupAccess } from './group-access/group-access';
 import { NotificationService } from '../../shared/services/notification.service';
-import { PresenceService } from '../../shared/services/presence.service';
+import { GroupAccessAction, GroupService } from '../../shared/services/group.service';
+import { firstValueFrom } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-group',
@@ -16,7 +18,7 @@ export class GroupComponent implements OnInit {
   private readonly clerk = inject(ClerkService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
-  private readonly presence = inject(PresenceService);
+  private readonly groupService = inject(GroupService);
   readonly group = signal<any>(null);
   readonly isAdmin = signal(false);
   readonly isCreator = signal(false);
@@ -26,7 +28,7 @@ export class GroupComponent implements OnInit {
   readonly updating = signal(false);
   readonly ownEmail = signal('');
 
-  async runMemberAction(email: string, action: 'remove' | 'makeadmin' | 'removeadmin') {
+  async runMemberAction(email: string, action: Exclude<GroupAccessAction, 'add'>) {
     await this.modifyAccess(email, action);
   }
 
@@ -34,47 +36,27 @@ export class GroupComponent implements OnInit {
     await this.clerk.initialize();
     this.ownEmail.set(
       this.clerk.clerk?.user?.primaryEmailAddress?.emailAddress ||
-      this.clerk.clerk?.user?.emailAddresses?.[0]?.emailAddress ||
-      '',
+        this.clerk.clerk?.user?.emailAddresses?.[0]?.emailAddress ||
+        '',
     );
-    const token = await this.clerk.token();
-    const id = this.route.snapshot.paramMap.get('id');
-    const response = await fetch(`/api/group/${encodeURIComponent(id || '')}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const body = await response.json();
-    if (!response.ok) {
-      const message = body.message || body.error || 'Unable to open group';
-      this.error.set(message);
-      this.notifications.error(message);
-      if (response.status === 403 || response.status === 404) {
-        this.presence.clearRemovedGroup();
-        await this.router.navigate(['/dashboard']);
-      }
-    }
-    else {
-      this.group.set(body.data);
-      this.isAdmin.set(body.isAdmin);
-      this.isCreator.set(body.isCreator);
-      this.admins.set(body.admins || []);
-    }
+    const body = this.route.snapshot.data['group'];
+    if (!body) return;
+    this.group.set(body.data);
+    this.isAdmin.set(body.isAdmin);
+    this.isCreator.set(body.isCreator);
+    this.admins.set(body.admins || []);
   }
 
-  async modifyAccess(email: string, action: 'add' | 'remove' | 'makeadmin' | 'removeadmin') {
+  async modifyAccess(email: string, action: GroupAccessAction) {
     const targetEmail = email.trim();
     if (!targetEmail) return;
-    this.updating.set(true);
     this.error.set('');
-    const token = await this.clerk.token();
-    const response = await fetch(
-      `/api/group/manageGroupAccess/${encodeURIComponent(this.group()?._id)}/${encodeURIComponent(targetEmail)}/${action}`,
-      { method: 'PUT', headers: { Authorization: `Bearer ${token}` } },
-    );
-    const body = await response.json();
-    if (!response.ok) {
-      this.error.set(body.message || 'Unable to update access');
-      this.notifications.error(body.message || 'Unable to update access');
-    } else {
+    try {
+      this.updating.set(true);
+      const token = await this.clerk.token();
+      await firstValueFrom(
+        this.groupService.modifyAccess(this.group()?._id, targetEmail, action, token),
+      );
       await this.loadGroup();
       this.inviteEmail.set('');
       const messages: Record<string, string> = {
@@ -90,22 +72,31 @@ export class GroupComponent implements OnInit {
       if (action === 'remove' && email === this.ownEmail()) {
         await this.router.navigate(['/dashboard']);
       }
+      this.updating.set(false);
+    } catch (error) {
+      this.updating.set(false);
+      const httpError = error as HttpErrorResponse;
+      const message =
+        httpError.error?.message || httpError.error?.error || 'Unable to update access';
+      this.error.set(message);
+      this.notifications.error(message);
     }
-    this.updating.set(false);
   }
 
   async loadGroup() {
     const token = await this.clerk.token();
-    const id = this.route.snapshot.paramMap.get('id');
-    const response = await fetch(`/api/group/${encodeURIComponent(id || '')}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const body = await response.json();
-    if (response.ok) {
+    const id = this.route.snapshot.paramMap.get('id') || '';
+    try {
+      const body = await firstValueFrom(this.groupService.getGroup(id, token));
       this.group.set(body.data);
       this.isAdmin.set(body.isAdmin);
       this.isCreator.set(body.isCreator);
       this.admins.set(body.admins || []);
+    } catch (error) {
+      const httpError = error as HttpErrorResponse;
+      this.notifications.error(
+        httpError.error?.message || httpError.error?.error || 'Unable to refresh group',
+      );
     }
   }
 
@@ -113,5 +104,4 @@ export class GroupComponent implements OnInit {
     if (!this.ownEmail()) return;
     void this.modifyAccess(this.ownEmail(), 'remove');
   }
-
 }

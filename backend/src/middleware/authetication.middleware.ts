@@ -23,7 +23,6 @@ export const requireAuth = async (
       sessionId: auth.sessionId,
       user: user,
     };
-
     next();
   } catch (error) {
     console.error("Auth Middleware Error:", error);

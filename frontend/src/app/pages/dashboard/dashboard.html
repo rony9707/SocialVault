@@ -7,26 +7,78 @@
     </div>
   </div>
   <app-alert [message]="error()" kind="error" (dismissed)="error.set('')"></app-alert>
+  <div class="section-heading">
+    <h2>Your groups</h2>
+    <div class="group-tools">
+      <input
+        class="search"
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+        placeholder="Search groups"
+        aria-label="Search groups"
+      />
+      <button
+        class="add-button"
+        type="button"
+        (click)="openCreateDialog()"
+        aria-label="Create group"
+      >
+        +
+      </button>
+    </div>
+  </div>
   @if (loading()) {
     <div class="loading-grid">
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="4em" height="4em" viewBox="0 0 24 24">
+        <path d="M0 0h24v24H0z" fill="none" />
+        <defs>
+          <filter id="SVGg4wYRcsm">
+            <feGaussianBlur in="SourceGraphic" result="y" stdDeviation="1.5" />
+            <feColorMatrix in="y" result="z" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7" />
+            <feBlend in="SourceGraphic" in2="z" />
+          </filter>
+        </defs>
+        <g fill="currentColor" filter="url(#SVGg4wYRcsm)">
+          <circle cx="4" cy="12" r="3">
+            <animate
+              attributeName="cx"
+              calcMode="spline"
+              dur="0.75s"
+              keySplines=".56,.52,.17,.98;.56,.52,.17,.98"
+              repeatCount="indefinite"
+              values="4;9;4"
+            />
+            <animate
+              attributeName="r"
+              calcMode="spline"
+              dur="0.75s"
+              keySplines=".56,.52,.17,.98;.56,.52,.17,.98"
+              repeatCount="indefinite"
+              values="3;8;3"
+            />
+          </circle>
+          <circle cx="15" cy="12" r="8">
+            <animate
+              attributeName="cx"
+              calcMode="spline"
+              dur="0.75s"
+              keySplines=".56,.52,.17,.98;.56,.52,.17,.98"
+              repeatCount="indefinite"
+              values="15;20;15"
+            />
+            <animate
+              attributeName="r"
+              calcMode="spline"
+              dur="0.75s"
+              keySplines=".56,.52,.17,.98;.56,.52,.17,.98"
+              repeatCount="indefinite"
+              values="8;3;8"
+            />
+          </circle>
+        </g>
+      </svg>
     </div>
   } @else {
-    <div class="section-heading">
-      <h2>Your groups</h2>
-      <div class="group-tools">
-        <input
-          class="search"
-          [value]="searchQuery()"
-          (input)="searchQuery.set($any($event.target).value)"
-          placeholder="Search groups"
-          aria-label="Search groups"
-        />
-        <button class="add-button" type="button" (click)="openCreateDialog()" aria-label="Create group">+</button>
-      </div>
-    </div>
     <app-group-list
       [groups]="groups()"
       [visibleGroups]="filteredGroups()"

@@ -7,6 +7,7 @@ export class ClerkService {
   readonly signedIn = signal(false);
   clerk?: Clerk;
   private initialization?: Promise<void>;
+  private backendAuthentication?: Promise<unknown>;
 
   async initialize() {
     if (this.ready()) return;
@@ -31,17 +32,28 @@ export class ClerkService {
   }
 
   async authenticateBackend() {
+    if (this.backendAuthentication) return this.backendAuthentication;
+
     const token = await this.token();
     if (!token) throw new Error('Not authenticated');
 
-    const response = await fetch('/api/auth/login', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.message || 'Backend authentication failed');
+    this.backendAuthentication = (async () => {
+      const response = await fetch('/api/auth/login', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Backend authentication failed');
+      }
+      return result;
+    })();
+
+    try {
+      return await this.backendAuthentication;
+    } catch (error) {
+      this.backendAuthentication = undefined;
+      throw error;
     }
-    return result;
   }
 
   async getProfile() {
@@ -77,5 +89,6 @@ export class ClerkService {
 
     await this.clerk?.signOut();
     this.signedIn.set(false);
+    this.backendAuthentication = undefined;
   }
 }
