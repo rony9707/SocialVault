@@ -24,12 +24,9 @@ export const groupResolver: ResolveFn<any | null> = (route) => {
       return null;
     }
 
-    const token = await clerk.token();
     try {
       return await firstValueFrom(
-        http.get<any>(`/api/group/${encodeURIComponent(id)}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
+        http.get<any>(`/api/group/${encodeURIComponent(id)}`),
       );
     } catch (error) {
       const httpError = error as HttpErrorResponse;

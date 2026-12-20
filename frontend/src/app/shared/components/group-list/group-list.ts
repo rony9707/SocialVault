@@ -13,4 +13,10 @@ export class GroupList {
   readonly visibleGroups = input<any[]>([]);
   readonly create = output<void>();
   readonly delete = output<string>();
+
+  invitationCount(group: any, status: string) {
+    return (group.invitations || []).filter(
+      (invitation: any) => invitation.status === status,
+    ).length;
+  }
 }

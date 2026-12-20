@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClerkService } from '../../shared/services/clerk.service';
 import { GroupAccess } from './group-access/group-access';
@@ -6,6 +6,7 @@ import { NotificationService } from '../../shared/services/notification.service'
 import { GroupAccessAction, GroupService } from '../../shared/services/group.service';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import { PresenceService } from '../../shared/services/presence.service';
 
 @Component({
   selector: 'app-group',
@@ -19,6 +20,7 @@ export class GroupComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   private readonly groupService = inject(GroupService);
+  private readonly presence = inject(PresenceService);
   readonly group = signal<any>(null);
   readonly isAdmin = signal(false);
   readonly isCreator = signal(false);
@@ -27,6 +29,16 @@ export class GroupComponent implements OnInit {
   readonly inviteEmail = signal('');
   readonly updating = signal(false);
   readonly ownEmail = signal('');
+  readonly invitations = signal<any[]>([]);
+  constructor() {
+    effect(() => {
+      const status = this.presence.inviteStatus();
+      const groupId = this.route.snapshot.paramMap.get('id');
+      if (status && String(status.groupId) === String(groupId)) {
+        void this.loadGroup();
+      }
+    });
+  }
 
   async runMemberAction(email: string, action: Exclude<GroupAccessAction, 'add'>) {
     await this.modifyAccess(email, action);
@@ -45,6 +57,7 @@ export class GroupComponent implements OnInit {
     this.isAdmin.set(body.isAdmin);
     this.isCreator.set(body.isCreator);
     this.admins.set(body.admins || []);
+    this.invitations.set(body.invitations || []);
   }
 
   async modifyAccess(email: string, action: GroupAccessAction) {
@@ -53,9 +66,8 @@ export class GroupComponent implements OnInit {
     this.error.set('');
     try {
       this.updating.set(true);
-      const token = await this.clerk.token();
       await firstValueFrom(
-        this.groupService.modifyAccess(this.group()?._id, targetEmail, action, token),
+        this.groupService.modifyAccess(this.group()?._id, targetEmail, action),
       );
       await this.loadGroup();
       this.inviteEmail.set('');
@@ -84,14 +96,14 @@ export class GroupComponent implements OnInit {
   }
 
   async loadGroup() {
-    const token = await this.clerk.token();
     const id = this.route.snapshot.paramMap.get('id') || '';
     try {
-      const body = await firstValueFrom(this.groupService.getGroup(id, token));
+      const body = await firstValueFrom(this.groupService.getGroup(id));
       this.group.set(body.data);
       this.isAdmin.set(body.isAdmin);
       this.isCreator.set(body.isCreator);
       this.admins.set(body.admins || []);
+      this.invitations.set(body.invitations || []);
     } catch (error) {
       const httpError = error as HttpErrorResponse;
       this.notifications.error(

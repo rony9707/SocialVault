@@ -57,7 +57,6 @@ export function attachWebsocket(server: http.Server) {
             { clerkId },
             { $set: { isOnline: true, lastSeen: new Date() } },
           );
-          websocketServer.emit("user_presence", { clerkId, isOnline: true });
         }
       }
     } catch {
@@ -66,7 +65,9 @@ export function attachWebsocket(server: http.Server) {
     }
 
     socket.on("join_group", (groupId: string) => socket.join(`group:${groupId}`));
+
     socket.on("leave_group", (groupId: string) => socket.leave(`group:${groupId}`));
+    
     socket.on("disconnect", async () => {
       if (!clerkId) return;
       const userSockets = socketsByUser.get(clerkId) || new Set<string>();
@@ -80,7 +81,6 @@ export function attachWebsocket(server: http.Server) {
           { clerkId },
           { $set: { isOnline: false, lastSeen: new Date() } },
         );
-        websocketServer.emit("user_presence", { clerkId, isOnline: false });
     });
   });
 

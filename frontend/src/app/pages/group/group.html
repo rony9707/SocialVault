@@ -25,6 +25,7 @@
         [isCreator]="isCreator()"
         [admins]="admins()"
         [updating]="updating()"
+        [invitations]="invitations()"
         (invite)="modifyAccess($event, 'add')"
         (action)="runMemberAction($event.email, $event.action)"
       ></app-group-access>

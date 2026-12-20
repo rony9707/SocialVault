@@ -4,6 +4,7 @@ import { devLogger } from "../../utils/logger.util";
 import runApiPrechecks from "../../common/functions/common.functions";
 import { globalConfig } from "../../config/global.config";
 import { getPagination, getPaginationMeta } from "../../utils/pagenation.util";
+import { GroupInvitation } from "../../models/groupInvitation.model";
 
 export const getGroup = async (req: Request, res: Response) => {
   try {
@@ -40,12 +41,19 @@ export const getGroup = async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: "You do not have access to this group" });
     }
 
+    const invitations = isAdmin
+      ? await GroupInvitation.find({ groupId: group._id })
+          .select("recipientEmail status")
+          .lean()
+      : [];
+
     return res.json({
       success: true,
       data: group,
       isAdmin,
       isCreator,
       admins,
+      invitations,
     });
   } catch (error) {
     devLogger("Get Group Error:", error);
@@ -136,12 +144,40 @@ export const getGroups = async (req: Request, res: Response) => {
       limit: perPage,
     });
 
+    const invitations = await GroupInvitation.find({
+      groupId: { $in: groups.map((group) => group._id) },
+    })
+      .select("groupId recipientEmail status")
+      .lean();
+
+    const invitationsByGroup = new Map<string, any[]>();
+    invitations.forEach((invitation) => {
+      const groupId = String(invitation.groupId);
+      invitationsByGroup.set(groupId, [
+        ...(invitationsByGroup.get(groupId) || []),
+        invitation,
+      ]);
+    });
+
+    const userId = (req as any).user?.userId;
+    const groupsWithInvitations = groups.map((group) => {
+      const isAdmin =
+        group.createdBy?.userId === userId ||
+        ((group as any).admins || []).some((admin: any) => admin.userId === userId);
+      return {
+        ...group.toObject(),
+        invitations: isAdmin
+          ? invitationsByGroup.get(String(group._id)) || []
+          : [],
+      };
+    });
+
     devLogger(`Found ${groups.length} groups for email: ${email}, type: ${type}`);
 
     return res.json({
       success: true,
       type, 
-      data: groups,
+      data: groupsWithInvitations,
       meta,
     });
 

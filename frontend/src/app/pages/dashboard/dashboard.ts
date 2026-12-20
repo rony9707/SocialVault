@@ -6,6 +6,8 @@ import { GroupCreateDialog } from '../../shared/components/group-create-dialog/g
 import { GroupList } from '../../shared/components/group-list/group-list';
 import { AppAlert } from '../../shared/components/app-alert/app-alert';
 import { DeleteConfirmDialog } from '../../shared/components/delete-confirm-dialog/delete-confirm-dialog';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
@@ -25,6 +27,9 @@ export class DashboardComponent implements OnInit {
       );
       this.presence.clearRemovedGroup();
     });
+    effect(() => {
+      if (this.presence.inviteStatus()) void this.loadGroups();
+    });
   }
 
   readonly groups = signal<any[]>([]);
@@ -36,6 +41,7 @@ export class DashboardComponent implements OnInit {
   private dialogRef?: ComponentRef<GroupCreateDialog>;
 
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
 
   async ngOnInit() {
     try {
@@ -54,12 +60,7 @@ export class DashboardComponent implements OnInit {
   }
 
   async loadGroups() {
-    const token = await this.clerk.token();
-    const response = await fetch('/api/group/getgroups/me', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.error || 'Unable to load groups');
+    const body = await firstValueFrom(this.http.get<any>('/api/group/getgroups/me'));
     this.groups.set(body.data || []);
     this.loading.set(false);
   }
@@ -82,25 +83,21 @@ export class DashboardComponent implements OnInit {
     if (name.length < 2) return;
     this.creating.set(true);
     this.error.set('');
-    const token = await this.clerk.token();
-    const response = await fetch('/api/group/creategroup', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ name, description }),
-    });
-    const body = await response.json();
-    if (!response.ok) {
-      this.error.set(body.error || 'Unable to create group');
-      this.dialogRef?.instance.failed(body.error || body.message || 'Unable to create group');
-    } else {
+    try {
+      const body = await firstValueFrom(
+        this.http.post<any>('/api/group/creategroup', { name, description }),
+      );
       const createdGroup = body.group || body.data;
       if (createdGroup) this.groups.update((groups) => [createdGroup, ...groups]);
       this.searchQuery.set('');
       this.dialogRef?.instance.succeeded();
       this.closeCreateDialog();
+    } catch (error) {
+      const httpError = error as HttpErrorResponse;
+      const message =
+        httpError.error?.error || httpError.error?.message || 'Unable to create group';
+      this.error.set(message);
+      this.dialogRef?.instance.failed(message);
     }
     this.creating.set(false);
   }
@@ -127,16 +124,17 @@ export class DashboardComponent implements OnInit {
   }
 
   async performDeleteGroup(groupId: string) {
-    const token = await this.clerk.token();
-    const response = await fetch(`/api/group/deletegroup/${encodeURIComponent(groupId)}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) {
-      const body = await response.json();
-      this.error.set(body.error || 'Unable to delete group');
+    try {
+      await firstValueFrom(
+        this.http.delete(
+          `/api/group/deletegroup/${encodeURIComponent(groupId)}`,
+        ),
+      );
+      this.groups.update((groups) => groups.filter((group) => group._id !== groupId));
+    } catch (error) {
+      const httpError = error as HttpErrorResponse;
+      this.error.set(httpError.error?.error || 'Unable to delete group');
       return;
     }
-    this.groups.update((groups) => groups.filter((group) => group._id !== groupId));
   }
 }

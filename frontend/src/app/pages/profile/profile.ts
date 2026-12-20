@@ -2,6 +2,8 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { ClerkService } from '../../shared/services/clerk.service';
 import { ProfileLoader } from '../../shared/components/profile-loader/profile-loader';
 import { PresenceService } from '../../shared/services/presence.service';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs/internal/firstValueFrom';
 
 @Component({
   selector: 'app-profile',
@@ -20,6 +22,8 @@ export class ProfileComponent implements OnInit {
     this.invites().filter((invite) => invite.status === 'pending'),
   );
 
+  private readonly http = inject(HttpClient);
+
   constructor() {
     effect(() => {
       if (this.presence.groupInvite()) void this.loadInvites();
@@ -32,24 +36,34 @@ export class ProfileComponent implements OnInit {
     await this.loadInvites();
   }
 
-  async loadInvites() {
-    const token = await this.clerk.token();
-    const response = await fetch('/api/group/userNotifications', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) return;
-    const body = await response.json();
-    this.invites.set(body.data || []);
-    this.presence.setPendingInvites(body.data || []);
+  async loadInvites(): Promise<void> {
+    try {
+      const response = await firstValueFrom(
+        this.http.get<any>('/api/group/userNotifications'),
+      );
+
+      const invites = response.data || [];
+
+      this.invites.set(invites);
+      this.presence.setPendingInvites(invites);
+    } catch (error: any) {
+      console.error(error.error?.message || 'Unable to load invitations', error);
+    }
   }
 
-  async respondInvite(groupId: string, action: 'accept' | 'reject') {
-    const token = await this.clerk.token();
-    const response = await fetch(
-      `/api/group/respondToInvite/${encodeURIComponent(groupId)}/${action}`,
-      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (response.ok) await this.loadInvites();
+  async respondInvite(groupId: string, action: 'accept' | 'reject'): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.post(
+          `/api/group/respondToInvite/${encodeURIComponent(groupId)}/${action}`,
+          {},
+        ),
+      );
+
+      await this.loadInvites();
+    } catch (error: any) {
+      throw new Error(error.error?.message || 'Unable to respond to invitation');
+    }
   }
 
   async loadProfile() {
@@ -85,7 +99,11 @@ export class ProfileComponent implements OnInit {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? 'Not available'
-      : new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+      : new Intl.DateTimeFormat(undefined, {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        }).format(date);
   }
 
   lastLogin(profile: any): string {

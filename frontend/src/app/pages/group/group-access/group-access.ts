@@ -12,6 +12,7 @@ export class GroupAccess {
   readonly group = input<any>(null);
   readonly isCreator = input(false);
   readonly admins = input<any[]>([]);
+  readonly invitations = input<any[]>([]);
   readonly updating = input(false);
   readonly inviteEmail = signal('');
   readonly openActionsEmail = signal('');

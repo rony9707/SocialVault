@@ -19,13 +19,8 @@ export const groupAccessGuard: CanActivateFn = async (route) => {
   const id = route.paramMap.get('id');
   if (!id) return router.createUrlTree(['/dashboard']);
 
-  const token = await clerk.token();
   try {
-    await firstValueFrom(
-      http.get(`/api/group/${encodeURIComponent(id)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }),
-    );
+    await firstValueFrom(http.get(`/api/group/${encodeURIComponent(id)}`));
     return true;
   } catch (error) {
     const httpError = error as HttpErrorResponse;

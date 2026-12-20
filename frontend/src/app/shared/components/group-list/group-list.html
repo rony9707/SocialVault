@@ -23,6 +23,11 @@
               <h3>{{ group.name }}</h3>
             </div>
             <p>{{ group.access?.length || 0 }} {{ group.access?.length === 1 ? 'member' : 'members' }}</p>
+            @if (invitationCount(group, 'pending')) {
+              <p class="invitation-summary">
+                <span>{{ invitationCount(group, 'pending') }} pending</span>
+              </p>
+            }
           </div>
         </a>
         <button class="delete" type="button" (click)="delete.emit(group._id)" [attr.aria-label]="'Delete ' + group.name" title="Delete group">

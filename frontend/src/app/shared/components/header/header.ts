@@ -1,13 +1,15 @@
 import { Component, effect, signal } from '@angular/core';
 import { inject } from '@angular/core';
 import { ClerkService } from '../../services/clerk.service';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { PresenceService } from '../../services/presence.service';
 import { NotificationService } from '../../services/notification.service';
 import { GroupNotifications } from './group-notifications/group-notifications';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs/internal/firstValueFrom';
 
 @Component({
-  imports: [RouterLink, GroupNotifications],
+  imports: [RouterLink, RouterLinkActive, GroupNotifications],
   selector: 'app-header',
   styleUrl: './header.css',
   templateUrl: './header.html',
@@ -20,6 +22,8 @@ export class Header {
   private readonly notifications = inject(NotificationService);
   readonly notificationsOpen = signal(false);
   private notificationSetupStarted = false;
+
+  private readonly http = inject(HttpClient);
 
   constructor() {
     effect(() => {
@@ -35,17 +39,22 @@ export class Header {
     });
   }
 
-  async setupNotifications() {
+  async setupNotifications(): Promise<void> {
     if (this.notificationSetupStarted) return;
+
     this.notificationSetupStarted = true;
-    await this.presence.connect(this.clerk);
-    const token = await this.clerk.token();
-    const response = await fetch('/api/group/userNotifications', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (response.ok) {
-      const body = await response.json();
-      this.presence.setPendingInvites(body.data || []);
+
+    try {
+      await this.presence.connect(this.clerk);
+
+      const response = await firstValueFrom(
+        this.http.get<any>('/api/group/userNotifications'),
+      );
+
+      this.presence.setPendingInvites(response.data || []);
+    } catch (error) {
+      this.notificationSetupStarted = false;
+      console.error('Notification setup failed:', error);
     }
   }
 

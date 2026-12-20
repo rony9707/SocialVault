@@ -1,5 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
 import { Clerk } from '@clerk/clerk-js';
+import { firstValueFrom } from 'rxjs/internal/firstValueFrom';
 
 @Injectable({ providedIn: 'root' })
 export class ClerkService {
@@ -9,16 +11,24 @@ export class ClerkService {
   private initialization?: Promise<void>;
   private backendAuthentication?: Promise<unknown>;
 
-  async initialize() {
+  private http = inject(HttpClient);
+
+  // Initialize Clerk
+  async initialize(): Promise<void> {
     if (this.ready()) return;
     if (this.initialization) return this.initialization;
 
     this.initialization = (async () => {
-      const response = await fetch('/api/auth/config');
-      const config = await response.json();
-      if (!config.publishableKey) throw new Error('Clerk is not configured');
+      const config = await firstValueFrom(this.http.get<any>('/api/auth/config'));
+
+      if (!config.publishableKey) {
+        throw new Error('Clerk is not configured');
+      }
+
       this.clerk = new Clerk(config.publishableKey);
+
       await this.clerk.load();
+
       this.signedIn.set(Boolean(this.clerk.session));
       this.ready.set(true);
     })();
@@ -31,21 +41,24 @@ export class ClerkService {
     }
   }
 
-  async authenticateBackend() {
-    if (this.backendAuthentication) return this.backendAuthentication;
+  // Authenticate with backend
+  async authenticateBackend(): Promise<any> {
+    if (this.backendAuthentication) {
+      return this.backendAuthentication;
+    }
 
     const token = await this.token();
-    if (!token) throw new Error('Not authenticated');
+
+    if (!token) {
+      throw new Error('Not authenticated');
+    }
 
     this.backendAuthentication = (async () => {
-      const response = await fetch('/api/auth/login', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.message || 'Backend authentication failed');
+      try {
+        return await firstValueFrom(this.http.get<any>('/api/auth/login'));
+      } catch (error: any) {
+        throw new Error(error.error?.message || 'Backend authentication failed');
       }
-      return result;
     })();
 
     try {
@@ -56,38 +69,42 @@ export class ClerkService {
     }
   }
 
-  async getProfile() {
+  // Get user profile
+  async getProfile(): Promise<any> {
     const token = await this.token();
-    if (!token) throw new Error('Not authenticated');
 
-    const response = await fetch('/api/auth/profile', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.message || 'Unable to load profile');
+    if (!token) {
+      throw new Error('Not authenticated');
     }
-    return result.data;
+
+    try {
+      const result = await firstValueFrom(this.http.get<any>('/api/auth/profile'));
+
+      return result.data;
+    } catch (error: any) {
+      throw new Error(error.error?.message || 'Unable to load profile');
+    }
   }
 
-  async token() {
+  // Get Clerk session token
+  async token(): Promise<string> {
     return (await this.clerk?.session?.getToken()) || '';
   }
 
-  async signOut() {
+  // Sign out
+  async signOut(): Promise<void> {
     const token = await this.token();
+
     if (token) {
       try {
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        await firstValueFrom(this.http.post('/api/auth/logout', {}));
       } catch (error) {
         console.error('Backend logout failed:', error);
       }
     }
 
     await this.clerk?.signOut();
+
     this.signedIn.set(false);
     this.backendAuthentication = undefined;
   }

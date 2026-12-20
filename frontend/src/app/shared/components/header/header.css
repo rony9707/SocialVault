@@ -97,6 +97,20 @@
   color: #7955ff;
 }
 
+.nav-link.active,
+.profile-btn.active {
+  border-color: #7559ff;
+  background: #7559ff;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(117, 89, 255, 0.25);
+}
+
+.nav-link.active:hover,
+.profile-btn.active:hover {
+  background: #684be9;
+  color: #fff;
+}
+
 .nav-icon {
   font-size: 19px;
 }

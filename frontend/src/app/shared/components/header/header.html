@@ -8,12 +8,22 @@
 
   <nav class="account-actions">
     @if (clerk.signedIn()) {
-      <a class="nav-link" routerLink="/dashboard">
+      <a
+        class="nav-link"
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
         <span class="nav-icon">🏠</span>
         Home
       </a>
 
-      <a class="profile-btn" routerLink="/profile">
+      <a
+        class="profile-btn"
+        routerLink="/profile"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
         <span class="profile-icon">👤</span>
         Profile
       </a>

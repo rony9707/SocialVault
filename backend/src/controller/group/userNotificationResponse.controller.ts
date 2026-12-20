@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { User } from "../../models/user.model";
 import { Group } from "../../models/group.model";
 import { GroupInvitation } from "../../models/groupInvitation.model";
+import { emitToUser } from "../../websocket";
 
 export const respondToInvite = async (req: Request, res: Response) => {
   try {
@@ -57,6 +58,20 @@ export const respondToInvite = async (req: Request, res: Response) => {
 
     invite.isSeen = true;
     await invite.save();
+
+    const adminIds = new Set<string>();
+    adminIds.add(invite.invitedByUserId);
+    (group.admins || []).forEach((admin: any) => {
+      if (admin?.userId) adminIds.add(admin.userId);
+    });
+    if (group.createdBy?.userId) adminIds.add(group.createdBy.userId);
+    adminIds.forEach((adminId) => {
+      emitToUser(adminId, "group_invite_status", {
+        groupId,
+        recipientEmail: invite.recipientEmail,
+        status: invite.status,
+      });
+    });
 
     return res.status(200).json({
       success: true,

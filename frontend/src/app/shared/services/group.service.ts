@@ -11,22 +11,18 @@ export type GroupAccessAction =
 export class GroupService {
   private readonly http = inject(HttpClient);
 
-  getGroup(id: string, token: string) {
-    return this.http.get<any>(`/api/group/${encodeURIComponent(id)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  getGroup(id: string) {
+    return this.http.get<any>(`/api/group/${encodeURIComponent(id)}`);
   }
 
   modifyAccess(
     groupId: string,
     email: string,
     action: GroupAccessAction,
-    token: string,
   ) {
     return this.http.put<any>(
       `/api/group/manageGroupAccess/${encodeURIComponent(groupId)}/${encodeURIComponent(email)}/${action}`,
       {},
-      { headers: { Authorization: `Bearer ${token}` } },
     );
   }
 }
