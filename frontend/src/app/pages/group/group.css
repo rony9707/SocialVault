@@ -4,6 +4,16 @@
 .header-actions { display:flex;align-items:center;gap:10px; }
 .header-actions .upload-button { display:inline-flex;align-items:center;gap:7px;border:0;border-radius:11px;padding:10px 13px;color:white;background:#7559ff;font-weight:800; }
 .header-actions .upload-button span { font-size:18px;line-height:1; }
+.header-actions .upload-button:disabled { opacity:.65;cursor:wait; }
+.download-all-button { border:1px solid #7559ff;border-radius:11px;padding:10px 13px;background:white;color:#7559ff;font-weight:800;cursor:pointer; }
+.selection-menu { position:relative; }
+.selection-menu-button { width:42px;height:42px;border:1px solid #dde1ed;border-radius:11px;background:white;color:#55536a;font-size:24px;line-height:1;cursor:pointer; }
+.selection-menu-popover { position:absolute;z-index:20;top:48px;right:0;width:190px;display:grid;gap:4px;padding:6px;border:1px solid #e7eaf3;border-radius:12px;background:white;box-shadow:0 12px 30px rgba(31,38,68,.16); }
+.selection-menu-popover button { border:0;border-radius:8px;padding:9px 10px;background:white;text-align:left;font-weight:700;cursor:pointer; }
+.selection-menu-popover button:hover { background:#f5f2ff; }
+.selection-menu-popover button:disabled { opacity:.45;cursor:not-allowed; }
+.selection-menu-popover button.danger { color:#b52d41; }
+.image-input { display:none; }
 .description { margin:8px 0 0;color:#777e91; }
 .eyebrow { color:#7559ff;text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:800; }
 .error { margin-bottom:18px;padding:14px;border-radius:12px;color:#9d2434;background:#fff0f2; }
@@ -11,10 +21,29 @@
 .group-leave-row .leave-button { border:1px solid #ffd8de;border-radius:10px;padding:8px 11px;color:#a64b56;background:#fff7f8;font-size:12px;font-weight:800;cursor:pointer; }
 .group-leave-row .leave-button:hover { background:#fff0f2; }
 .empty-gallery { text-align:center;padding:80px 20px;border-radius:20px;background:white;margin-top:24px; }
+.image-loading { min-height:220px;display:grid;place-items:center;color:#7559ff; }
+.gallery { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:24px; }
+.gallery-item { position:relative;overflow:hidden;border:1px solid #e7eaf3;border-radius:14px;background:white; }
+.gallery-item img { display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#f3f4f8; }
+.gallery-image-button { display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in; }
+.image-select { position:absolute;z-index:2;top:10px;right:10px;width:28px;height:28px;display:grid;place-items:center;border:2px solid rgba(255,255,255,.95);border-radius:9px;background:rgba(28,30,46,.28);box-shadow:0 3px 12px rgba(31,38,68,.22);backdrop-filter:blur(6px);cursor:pointer; }
+.image-select input { width:18px;height:18px;margin:0;accent-color:#7559ff;cursor:pointer; }
+.image-select.selected { border-color:#7559ff;background:#7559ff;box-shadow:0 0 0 3px rgba(117,89,255,.22); }
+.gallery-item:has(.image-select.selected) { box-shadow:0 0 0 3px rgba(117,89,255,.32); }
+.image-pagination { display:flex;justify-content:center;align-items:center;gap:14px;margin-top:20px; }
+.image-pagination button { border:1px solid #dde1ed;border-radius:10px;padding:8px 12px;background:white;font-weight:800;cursor:pointer; }
+.image-pagination button:disabled { opacity:.45;cursor:not-allowed; }
 @media(max-width:600px){
   .group-page { padding:24px 16px; }
   .group-header { align-items:flex-start;flex-direction:column; }
   .group-header h1 { font-size:38px; }
-  .header-actions { width:100%;justify-content:flex-end; }
+  .header-actions { width:100%;justify-content:flex-end;gap:6px; }
+  .header-actions .upload-button,
+  .download-all-button { height:34px;padding:6px 8px;border-radius:9px;font-size:12px;line-height:1; }
+  .header-actions .upload-button { gap:4px; }
+  .header-actions .upload-button span { font-size:15px; }
+  .selection-menu-button { width:34px;height:34px;border-radius:9px;font-size:20px; }
+  .selection-menu-popover { top:39px;width:176px; }
+  .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .group-leave-row { justify-content:flex-start; }
 }

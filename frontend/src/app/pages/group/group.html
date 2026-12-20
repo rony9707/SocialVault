@@ -7,33 +7,155 @@
         <p class="description">{{ group.description }}</p>
       </div>
       <div class="header-actions">
-        <button class="upload-button" type="button">
+        <input
+          #imageInput
+          class="image-input"
+          type="file"
+          accept="image/*"
+          (change)="uploadImage($event)"
+        />
+        <button
+          class="upload-button"
+          type="button"
+          [disabled]="uploading()"
+          (click)="imageInput.click()"
+        >
           <span aria-hidden="true">＋</span> Upload
         </button>
+        @if (images().length) {
+          <button class="download-all-button" type="button" (click)="downloadAll()">
+            Download all
+          </button>
+          <div class="selection-menu">
+            @if (selectedImageIds().length) {
+              <button
+                class="selection-menu-button"
+                type="button"
+                aria-label="Selected image actions"
+                [attr.aria-expanded]="selectionMenuOpen()"
+                (click)="selectionMenuOpen.set(!selectionMenuOpen())"
+              >
+                ⋯
+              </button>
+            }
+            @if (selectionMenuOpen() && selectedImageIds().length) {
+              <div class="selection-menu-popover">
+                <button
+                  type="button"
+                  (click)="downloadSelectedImages()"
+                >
+                  Download selected{{
+                    selectedImageIds().length ? ' (' + selectedImageIds().length + ')' : ''
+                  }}
+                </button>
+                @if (isAdmin()) {
+                  <button
+                    class="danger"
+                    type="button"
+                    [disabled]="!selectedImageIds().length"
+                    (click)="deleteSelectedImages()"
+                  >
+                    Delete selected{{
+                      selectedImageIds().length ? ' (' + selectedImageIds().length + ')' : ''
+                    }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
     </header>
 
     @if (!isCreator()) {
       <div class="group-leave-row">
-        <button class="leave-button" type="button" [disabled]="updating()" (click)="leaveGroup()">Leave group</button>
+        <button class="leave-button" type="button" [disabled]="updating()" (click)="leaveGroup()">
+          Leave group
+        </button>
       </div>
     }
 
     @if (isAdmin()) {
       <app-group-access
+        #groupAccess
         [group]="group"
         [isCreator]="isCreator()"
         [admins]="admins()"
         [updating]="updating()"
         [invitations]="invitations()"
-        (invite)="modifyAccess($event, 'add')"
+        (invite)="invitePeople($event)"
         (action)="runMemberAction($event.email, $event.action)"
       ></app-group-access>
     }
 
-    <div class="empty-gallery">
-      <h2>No photos yet</h2>
-      <p>Photos shared in this group will appear here.</p>
-    </div>
+    @if (imagesLoading()) {
+      <div class="image-loading">
+        <svg xmlns="http://www.w3.org/2000/svg" width="4em" height="4em" viewBox="0 0 24 24" aria-label="Loading images">
+          <path d="M0 0h24v24H0z" fill="none" />
+          <defs>
+            <filter id="imageLoaderFilter">
+              <feGaussianBlur in="SourceGraphic" result="y" stdDeviation="1.5" />
+              <feColorMatrix in="y" result="z" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7" />
+              <feBlend in="SourceGraphic" in2="z" />
+            </filter>
+          </defs>
+          <g fill="currentColor" filter="url(#imageLoaderFilter)">
+            <circle cx="4" cy="12" r="3">
+              <animate attributeName="cx" calcMode="spline" dur="0.75s" keySplines=".56,.52,.17,.98;.56,.52,.17,.98" repeatCount="indefinite" values="4;9;4" />
+              <animate attributeName="r" calcMode="spline" dur="0.75s" keySplines=".56,.52,.17,.98;.56,.52,.17,.98" repeatCount="indefinite" values="3;8;3" />
+            </circle>
+            <circle cx="15" cy="12" r="8">
+              <animate attributeName="cx" calcMode="spline" dur="0.75s" keySplines=".56,.52,.17,.98;.56,.52,.17,.98" repeatCount="indefinite" values="15;20;15" />
+              <animate attributeName="r" calcMode="spline" dur="0.75s" keySplines=".56,.52,.17,.98;.56,.52,.17,.98" repeatCount="indefinite" values="8;3;8" />
+            </circle>
+          </g>
+        </svg>
+      </div>
+    } @else if (images().length) {
+      <div class="gallery">
+        @for (image of images(); track image._id) {
+          <article class="gallery-item">
+            <label class="image-select" [class.selected]="isImageSelected(image._id)">
+              <input
+                type="checkbox"
+                [checked]="isImageSelected(image._id)"
+                (change)="toggleImageSelection(image._id)"
+                [attr.aria-label]="'Select ' + image.name"
+              />
+            </label>
+            <button class="gallery-image-button" type="button" (click)="openImage($index)">
+              <img [src]="image.thumbnailUrl" [alt]="image.name" loading="lazy" />
+            </button>
+          </article>
+        }
+      </div>
+      <nav class="image-pagination" aria-label="Image pages">
+        <button type="button" [disabled]="imagePage() <= 1" (click)="loadImages(imagePage() - 1)">
+          Previous
+        </button>
+        <span>Page {{ imagePage() }} of {{ imagePages() }}</span>
+        <button
+          type="button"
+          [disabled]="imagePage() >= imagePages()"
+          (click)="loadImages(imagePage() + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    } @else {
+      <div class="empty-gallery">
+        <h2>No photos yet</h2>
+        <p>Photos shared in this group will appear here.</p>
+      </div>
+    }
+
+    @if (viewerIndex() !== null) {
+      <app-image-viewer
+        [images]="images()"
+        [index]="viewerIndexValue()"
+        (closed)="closeViewer()"
+        (moved)="moveViewer($event)"
+      ></app-image-viewer>
+    }
   }
 </section>

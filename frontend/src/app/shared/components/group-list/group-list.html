@@ -1,6 +1,13 @@
 @if (!groups().length) {
   <div class="empty">
-    <button class="empty-icon" type="button" (click)="create.emit()" aria-label="Create your first group">+</button>
+    <button
+      class="empty-icon"
+      type="button"
+      (click)="create.emit()"
+      aria-label="Create your first group"
+    >
+      +
+    </button>
     <h3>Create your first group</h3>
     <p>Start a private space for friends, family, or a team.</p>
   </div>
@@ -22,7 +29,10 @@
             <div class="card-title-row">
               <h3>{{ group.name }}</h3>
             </div>
-            <p>{{ group.access?.length || 0 }} {{ group.access?.length === 1 ? 'member' : 'members' }}</p>
+            <p>
+              {{ group.access?.length || 0 }}
+              {{ group.access?.length === 1 ? 'member' : 'members' }}
+            </p>
             @if (invitationCount(group, 'pending')) {
               <p class="invitation-summary">
                 <span>{{ invitationCount(group, 'pending') }} pending</span>
@@ -30,11 +40,22 @@
             }
           </div>
         </a>
-        <button class="delete" type="button" (click)="delete.emit(group._id)" [attr.aria-label]="'Delete ' + group.name" title="Delete group">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
-            <path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-2 6h10l-.7 9.1A2 2 0 0 1 14.3 20H9.7a2 2 0 0 1-2-1.9L7 9Zm3 2v6h2v-6h-2Zm4 0v6h2v-6h-2Z" fill="currentColor"/>
-          </svg>
-        </button>
+        @if (group.isAdmin || group.isCreator) {
+          <button
+            class="delete"
+            type="button"
+            (click)="delete.emit(group._id)"
+            [attr.aria-label]="'Delete ' + group.name"
+            title="Delete group"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
+              <path
+                d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-2 6h10l-.7 9.1A2 2 0 0 1 14.3 20H9.7a2 2 0 0 1-2-1.9L7 9Zm3 2v6h2v-6h-2Zm4 0v6h2v-6h-2Z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        }
       </article>
     }
   </div>

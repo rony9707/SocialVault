@@ -7,3 +7,15 @@
     </div>
   }
 </div>
+
+@if (notifications.confirmation(); as confirmation) {
+  <div class="confirmation-backdrop" role="presentation">
+    <section class="confirmation" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title">
+      <p class="confirmation-title" id="confirmation-title">{{ confirmation.message }}</p>
+      <div class="confirmation-actions">
+        <button type="button" class="confirmation-no" (click)="notifications.respondToConfirmation(false)">No</button>
+        <button type="button" class="confirmation-yes" (click)="notifications.respondToConfirmation(true)">Yes</button>
+      </div>
+    </section>
+  </div>
+}

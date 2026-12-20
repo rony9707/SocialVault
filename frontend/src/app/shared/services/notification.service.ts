@@ -11,7 +11,12 @@ export interface AppNotification {
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   readonly notifications = signal<AppNotification[]>([]);
+  readonly confirmation = signal<{
+    id: number;
+    message: string;
+  } | null>(null);
   private nextId = 1;
+  private confirmationResolve?: (confirmed: boolean) => void;
 
   success(message: string) {
     this.show('success', message);
@@ -23,6 +28,19 @@ export class NotificationService {
 
   info(message: string) {
     this.show('info', message);
+  }
+
+  confirm(message: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.confirmationResolve = resolve;
+      this.confirmation.set({ id: this.nextId++, message });
+    });
+  }
+
+  respondToConfirmation(confirmed: boolean) {
+    this.confirmation.set(null);
+    this.confirmationResolve?.(confirmed);
+    this.confirmationResolve = undefined;
   }
 
   dismiss(id: number) {

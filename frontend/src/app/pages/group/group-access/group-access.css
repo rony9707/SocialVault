@@ -11,7 +11,10 @@
 .invite-form { display:grid;gap:8px; }
 .invite-form label { font-size:13px;font-weight:800; }
 .invite-form > div { display:flex;gap:8px; }
-.invite-form input { flex:1;min-width:0;border:1px solid #dde1ed;border-radius:12px;padding:11px 12px;outline:none; }
+.invite-input { flex-wrap:wrap;align-items:center;border:1px solid #dde1ed;border-radius:12px;padding:6px; }
+.invite-input input { flex:1;min-width:160px;border:0;padding:7px 6px;outline:none; }
+.invite-chip { display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 7px 5px 9px;background:#f1edff;color:#7559ff;font-size:12px;font-weight:800; }
+.invite-chip button { width:18px;height:18px;border:0;border-radius:50%;background:rgba(117,89,255,.12);color:#7559ff;line-height:14px;cursor:pointer; }
 .invite-form input:focus { border-color:#7559ff;box-shadow:0 0 0 3px rgba(117,89,255,.12); }
 .invite-form button { border:0;border-radius:12px;padding:10px 16px;color:white;background:#7559ff;font-weight:800;cursor:pointer;  }
 .access-list { display:grid;gap:8px;margin-top:22px; }

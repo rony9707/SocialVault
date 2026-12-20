@@ -7,9 +7,10 @@ import { NotificationService } from '../../services/notification.service';
 import { GroupNotifications } from './group-notifications/group-notifications';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs/internal/firstValueFrom';
+import { MobileHeaderActions } from './mobile-header-actions/mobile-header-actions';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, GroupNotifications],
+  imports: [RouterLink, RouterLinkActive, GroupNotifications, MobileHeaderActions],
   selector: 'app-header',
   styleUrl: './header.css',
   templateUrl: './header.html',
@@ -63,6 +64,7 @@ export class Header {
   }
 
   async logout() {
+    if (!await this.notifications.confirm('Are you sure you want to log out?')) return;
     await this.clerk.signOut();
     this.router.navigate(['/login']);
   }

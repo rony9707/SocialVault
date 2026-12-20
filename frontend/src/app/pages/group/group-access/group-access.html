@@ -20,13 +20,19 @@
 
   <form class="invite-form" (submit)="submitInvite($event)">
     <label for="invite-email">Invite a person</label>
-    <div>
+    <div class="invite-input">
+      @for (email of inviteTokens(); track email) {
+        <span class="invite-chip">
+          {{ email }}
+          <button type="button" (click)="removeToken(email)" [attr.aria-label]="'Remove ' + email">×</button>
+        </span>
+      }
       <input
         id="invite-email"
-        type="email"
+        type="text"
         [value]="inviteEmail()"
-        (input)="inviteEmail.set($any($event.target).value)"
-        placeholder="person@example.com"
+        (input)="onInviteInput($any($event.target).value)"
+        placeholder="Type email, then comma"
       />
       <button type="submit" [disabled]="updating()">Invite</button>
     </div>

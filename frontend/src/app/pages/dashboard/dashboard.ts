@@ -5,9 +5,10 @@ import { PresenceService } from '../../shared/services/presence.service';
 import { GroupCreateDialog } from '../../shared/components/group-create-dialog/group-create-dialog';
 import { GroupList } from '../../shared/components/group-list/group-list';
 import { AppAlert } from '../../shared/components/app-alert/app-alert';
-import { DeleteConfirmDialog } from '../../shared/components/delete-confirm-dialog/delete-confirm-dialog';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { NotificationService } from '../../shared/services/notification.service';
+import { GroupService } from '../../shared/services/group.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -18,6 +19,8 @@ import { firstValueFrom } from 'rxjs';
 export class DashboardComponent implements OnInit {
   private readonly clerk = inject(ClerkService);
   private readonly presence = inject(PresenceService);
+  private readonly notifications = inject(NotificationService);
+  private readonly groupService = inject(GroupService);
   constructor() {
     effect(() => {
       const removed = this.presence.groupRemoved();
@@ -61,7 +64,22 @@ export class DashboardComponent implements OnInit {
 
   async loadGroups() {
     const body = await firstValueFrom(this.http.get<any>('/api/group/getgroups/me'));
-    this.groups.set(body.data || []);
+    const groups = body.data || [];
+    const groupsWithPermissions = await Promise.all(
+      groups.map(async (group: any) => {
+        try {
+          const detail = await firstValueFrom(this.groupService.getGroup(group._id));
+          return {
+            ...group,
+            isAdmin: detail.isAdmin,
+            isCreator: detail.isCreator,
+          };
+        } catch {
+          return { ...group, isAdmin: false, isCreator: false };
+        }
+      }),
+    );
+    this.groups.set(groupsWithPermissions);
     this.loading.set(false);
   }
 
@@ -111,16 +129,11 @@ export class DashboardComponent implements OnInit {
   }
 
   async deleteGroup(groupId: string) {
-    if (!this.dialogHost) return;
-    if (this.dialogRef) this.closeCreateDialog();
     const group = this.groups().find((item) => item._id === groupId);
-    const confirmRef = this.dialogHost.createComponent(DeleteConfirmDialog);
-    confirmRef.instance.groupName = group?.name || '';
-    confirmRef.instance.cancelled.subscribe(() => confirmRef.destroy());
-    confirmRef.instance.confirmed.subscribe(() => {
-      confirmRef.destroy();
-      void this.performDeleteGroup(groupId);
-    });
+    const confirmed = await this.notifications.confirm(
+      `Delete ${group?.name || 'this group'}? This cannot be undone.`,
+    );
+    if (confirmed) await this.performDeleteGroup(groupId);
   }
 
   async performDeleteGroup(groupId: string) {
@@ -132,8 +145,9 @@ export class DashboardComponent implements OnInit {
       );
       this.groups.update((groups) => groups.filter((group) => group._id !== groupId));
     } catch (error) {
+      console.log('Error deleting group:', error);
       const httpError = error as HttpErrorResponse;
-      this.error.set(httpError.error?.error || 'Unable to delete group');
+      this.error.set(httpError.error?.message || 'Unable to delete group');
       return;
     }
   }

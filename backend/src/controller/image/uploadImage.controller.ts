@@ -1,97 +1,55 @@
-import runApiPrechecks from "../../common/functions/common.functions";
-import { globalConfig } from "../../config/global.config";
-import { imagekit } from "../../config/imagekit.config";
-import { devLogger } from "../../utils/logger.util";
 import { Request, Response } from "express";
 import multer from "multer";
+import { imagekit } from "../../config/imagekit.config";
+import { GroupImage } from "../../models/groupImage.model";
+import { authenticatedEmail, canAccessGroup } from "./groupAccess";
 
-
-const storage = multer.memoryStorage();
-const upload = multer({ storage });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 1, fileSize: 20 * 1024 * 1024 },
+  fileFilter: (_req, file, callback) => {
+    callback(null, file.mimetype.startsWith("image/"));
+  },
+});
 
 export const uploadImage = [
   upload.single("image"),
   async (req: Request, res: Response) => {
     try {
-      //Run API Prechecks
-      const precheckResult = runApiPrechecks({
-        request: req,
-        response: res,
-        APIKeyCheck: globalConfig.enableImageUploadAPI,
-      });
-      if (!precheckResult) return;
-
-      //Run API Data Checks
-      if (!checkAPIData(req, res)) {
-        return;
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: "One image is required" });
       }
 
-      const { username, usergroup } = req.body;
-
-      // Upload to ImageKit
-      const response = await uploadImageToImageKit(
-        req.file.buffer,
-        username,
-        usergroup,
-      );
-      devLogger("Upload Success:", response);
-
-      res.status(200).json({
-        success: true,
-        message: "File uploaded successfully"
-      });
-    } catch (error: unknown) {
-      let message = "Unknown error";
-
-      if (error instanceof Error) {
-        message = error.message;
+      const groupId = req.body.groupId;
+      const group = await canAccessGroup(req, groupId);
+      if (!group) {
+        return res.status(404).json({ success: false, message: "Group not found or inaccessible" });
       }
 
-      res.status(500).json({
-        success: false,
-        message: "Failed",
-        error: message,
+      const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const uploaded = await imagekit.upload({
+        file: req.file.buffer,
+        fileName: `${Date.now()}_${safeName}`,
+        folder: `SocialVault/groups/${groupId}`,
       });
+      const thumbnailUrl = imagekit.url({
+        src: uploaded.url,
+        transformation: [{ width: "1200", height: "1200", crop: "at_max" }],
+      });
+
+      const image = await GroupImage.create({
+        groupId,
+        fileId: uploaded.fileId,
+        name: req.file.originalname,
+        originalUrl: uploaded.url,
+        thumbnailUrl,
+        uploadedBy: authenticatedEmail(req),
+      });
+
+      return res.status(201).json({ success: true, data: image });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Upload failed";
+      return res.status(500).json({ success: false, message, error: message });
     }
   },
 ];
-
-function checkAPIData(
-  req: Request,
-  res: Response,
-): req is Request & { file: Express.Multer.File } {
-  const { username, usergroup } = req.body;
-
-  if (!username || !usergroup) {
-    res.status(400).json({
-      success: false,
-      message: "Both username and usergroup are required",
-    });
-    return false;
-  }
-
-  if (!req.file) {
-    res.status(400).json({
-      success: false,
-      message: "No file to be present to be uploaded",
-    });
-    return false;
-  }
-
-  return true;
-}
-
-async function uploadImageToImageKit(
-  fileBuffer: Buffer,
-  username: string,
-  usergroup: string,
-) {
-  const folderPath = `CameraCollab/${username}/${usergroup}`;
-  const fileName = `${Date.now()}`;
-  const response = await imagekit.upload({
-    file: fileBuffer,
-    fileName: `${username}_${usergroup}_${fileName}`,
-    folder: folderPath,
-  });
-  return response;
-}

@@ -1,0 +1,10 @@
+<div class="image-viewer" role="dialog" aria-modal="true" (click)="closed.emit()">
+  <button class="viewer-close" type="button" (click)="closed.emit(); $event.stopPropagation()">×</button>
+  <div class="viewer-stage">
+    <button class="viewer-nav viewer-prev" type="button" (click)="moved.emit(-1); $event.stopPropagation()">‹</button>
+    @if (currentImage(); as image) {
+      <img [src]="image.originalUrl" [alt]="image.name" (click)="$event.stopPropagation()" />
+    }
+    <button class="viewer-nav viewer-next" type="button" (click)="moved.emit(1); $event.stopPropagation()">›</button>
+  </div>
+</div>

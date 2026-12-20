@@ -14,6 +14,7 @@ export class GroupList {
   readonly create = output<void>();
   readonly delete = output<string>();
 
+
   invitationCount(group: any, status: string) {
     return (group.invitations || []).filter(
       (invitation: any) => invitation.status === status,

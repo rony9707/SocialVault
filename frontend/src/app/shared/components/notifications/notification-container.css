@@ -1,4 +1,11 @@
 :host { position:fixed;z-index:2000;top:84px;right:20px;pointer-events:none; }
+.confirmation-backdrop { position:fixed;z-index:2100;inset:0;display:grid;place-items:center;padding:20px;background:rgba(20,20,35,.45);pointer-events:auto; }
+.confirmation { width:min(380px,100%);border:1px solid #e7eaf3;border-radius:16px;padding:20px;background:#fff;box-shadow:0 24px 70px rgba(31,38,68,.28); }
+.confirmation-title { margin:0 0 18px;color:#272b3a;font-size:16px;font-weight:800;line-height:1.4; }
+.confirmation-actions { display:flex;justify-content:flex-end;gap:8px; }
+.confirmation-actions button { border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer; }
+.confirmation-no { border:1px solid #dde1ed;background:#fff;color:#55536a; }
+.confirmation-yes { border:0;background:#7559ff;color:#fff; }
 .notification-stack { width:min(360px,calc(100vw - 40px));display:grid;gap:10px; }
 .notification { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;border:1px solid #dfe3ef;border-radius:14px;padding:12px 14px;color:#454b60;background:#fff;box-shadow:0 16px 45px rgba(31,38,68,.18);pointer-events:auto; }
 .notification--success { border-color:#bde5ca;background:#f3fbf6;color:#287249; }

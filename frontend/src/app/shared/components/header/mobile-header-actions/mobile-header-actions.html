@@ -1,0 +1,85 @@
+<button
+  class="hamburger"
+  type="button"
+  aria-label="Open navigation"
+  [attr.aria-expanded]="open()"
+  (click)="toggle(); $event.stopPropagation()"
+>
+  <span></span><span></span><span></span>
+</button>
+
+@if (open()) {
+  <div
+    class="mobile-backdrop"
+    [class.closing]="closing()"
+    (click)="close()"
+  ></div>
+
+  <nav
+    class="mobile-drawer"
+    [class.closing]="closing()"
+    aria-label="Main navigation"
+  >
+    <div class="drawer-heading">
+      <div>
+        <strong>Menu</strong>
+        <small>Navigate your workspace</small>
+      </div>
+
+      <button
+        type="button"
+        class="drawer-close"
+        aria-label="Close navigation"
+        (click)="close()"
+      >
+        &times;
+      </button>
+    </div>
+
+    <div class="drawer-section">
+      <span class="drawer-label">GENERAL</span>
+
+      <a
+        class="mobile-action"
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="close()"
+      >
+        <span class="action-icon">⌂</span>
+        <span class="action-text">Dashboard</span>
+        <span class="active-indicator"></span>
+      </a>
+
+      <a
+        class="mobile-action"
+        routerLink="/profile"
+        routerLinkActive="active"
+        (click)="close()"
+      >
+        <span class="action-icon">♙</span>
+        <span class="action-text">Profile</span>
+        <span class="active-indicator"></span>
+      </a>
+
+      <!-- Add more navigation links here -->
+
+    </div>
+
+    <div class="drawer-footer">
+      <button
+        class="mobile-action logout-action"
+        type="button"
+        (click)="logout(); close()"
+      >
+        <span class="action-icon">↪</span>
+        <span class="action-text">Logout</span>
+      </button>
+
+      <div class="drawer-version">
+        <span class="status-dot"></span>
+        Your workspace
+      </div>
+    </div>
+  </nav>
+}
