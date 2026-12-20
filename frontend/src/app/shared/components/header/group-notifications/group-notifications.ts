@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PresenceService } from '../../../services/presence.service';
 
@@ -18,5 +18,18 @@ export class GroupNotifications {
 
   close() {
     this.open.set(false);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  closeOnOutsideClick(event: PointerEvent) {
+    const target = event.target as HTMLElement;
+    if (!target.closest('app-group-notifications')) {
+      this.close();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  closeOnEscape() {
+    this.close();
   }
 }

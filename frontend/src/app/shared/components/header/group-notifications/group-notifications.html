@@ -1,5 +1,5 @@
 <div class="notifications">
-  <button class="notification-button" type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-label="Group invitations">
+  <button class="notification-button" type="button" (click)="toggle(); $event.stopPropagation()" [attr.aria-expanded]="open()" aria-label="Group invitations">
     <span aria-hidden="true">🔔</span>
     <span class="notification-count">{{ presence.pendingInvites().length }}</span>
   </button>
