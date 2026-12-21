@@ -61,6 +61,12 @@
         <span class="active-indicator"></span>
       </a>
 
+      <button class="mobile-action" type="button" (click)="toggleSettings(); close()">
+        <span class="action-icon">⚙</span>
+        <span class="action-text">Settings</span>
+        <span class="active-indicator"></span>
+      </button>
+
       <!-- Add more navigation links here -->
     </div>
 
@@ -76,4 +82,12 @@
       </div>
     </div>
   </nav>
+
+  @if (settingsOpen()) {
+    <app-settings-dialog
+      [groups]="settingsGroups()"
+      (closed)="settingsOpen.set(false)"
+      (mainChanged)="onMainChanged($event)"
+    ></app-settings-dialog>
+  }
 }

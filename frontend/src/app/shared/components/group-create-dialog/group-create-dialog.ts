@@ -7,12 +7,13 @@ import { Component, output, signal } from '@angular/core';
   styleUrl: './group-create-dialog.css',
 })
 export class GroupCreateDialog {
-  readonly create = output<{ name: string; description: string }>();
+  readonly create = output<{ name: string; description: string; isMain: boolean }>();
   readonly cancelled = output<void>();
   readonly name = signal('');
   readonly description = signal('');
   readonly submitting = signal(false);
   readonly error = signal('');
+  readonly isMain = signal(false);
 
   submit(event: SubmitEvent) {
     event.preventDefault();
@@ -30,6 +31,7 @@ export class GroupCreateDialog {
     this.create.emit({
       name: groupName,
       description: this.description().trim(),
+      isMain: this.isMain(),
     });
   }
 

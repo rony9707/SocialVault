@@ -25,6 +25,11 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  mainGroupId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Group",
+    default: null,
+  },
   lastSeen: {
     type: Date,
   },

@@ -54,6 +54,8 @@ form { display: grid; gap: 8px; }
 label { font-size: 13px; font-weight: 800; }
 input, textarea { width: 100%; border: 1px solid #dde1ed; border-radius: 12px; padding: 12px 13px; outline: none; resize: vertical; font: inherit; }
 input:focus, textarea:focus { border-color: #7559ff; box-shadow: 0 0 0 3px rgba(117,89,255,.12); }
+.main-option { display:flex!important;align-items:center;gap:8px;margin-top:8px;color:#55536a;font-weight:700!important;cursor:pointer; }
+.main-option input { width:auto; }
 .form-error { margin: 2px 0 0; color: #b52d41; font-size: 13px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .actions button { border-radius: 12px; padding: 10px 14px; font-weight: 800; cursor: pointer; }

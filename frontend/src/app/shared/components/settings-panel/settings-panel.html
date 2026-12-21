@@ -1,0 +1,41 @@
+<div class="settings-layout">
+  <nav class="settings-nav" aria-label="Settings">
+    <span class="settings-title">Settings</span>
+    <button class="active" type="button">Main group</button>
+  </nav>
+
+  <section class="settings-content">
+    <h3>Main group</h3>
+    <p>Choose the group used as your main group.</p>
+    <input
+      class="settings-search"
+      type="search"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+      placeholder="Search groups"
+      aria-label="Search groups"
+    />
+    <div class="settings-groups">
+      @for (group of filteredGroups(); track group._id) {
+        <div
+          class="settings-group"
+          [class.selected]="group.isMain"
+          (click)="setMainGroup(group._id)"
+        >
+          <span>{{ group.name }}</span>
+          <input
+            type="radio"
+            [checked]="!!group.isMain"
+            aria-label="Make {{ group.name }} the main group"
+            tabindex="-1"
+          />
+        </div>
+      } @empty {
+        <p class="settings-empty">No groups found.</p>
+      }
+    </div>
+    @if (error()) {
+      <p class="settings-error" role="alert">{{ error() }}</p>
+    }
+  </section>
+</div>

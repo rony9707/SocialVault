@@ -4,6 +4,7 @@ import { Group } from "../../models/group.model";
 import { Request, Response } from "express";
 import runApiPrechecks from "../../common/functions/common.functions";
 import { globalConfig } from "../../config/global.config";
+import { User } from "../../models/user.model";
 
 export const createGroup = async (req: Request, res: Response) => {
   try {
@@ -20,7 +21,7 @@ export const createGroup = async (req: Request, res: Response) => {
     const email = user.emailAddresses[0]?.emailAddress;
 
     //Get from BODY instead of params
-    const { name, description } = req.body;
+    const { name, description, isMain } = req.body;
 
     // Run API Data Checks
     if (!(await checkAPIData(res, name, description, userId, email))) {
@@ -39,6 +40,13 @@ export const createGroup = async (req: Request, res: Response) => {
       access: [email],
       createdAt: new Date(),
     });
+
+    if (isMain === true) {
+      await User.findOneAndUpdate(
+        { clerkId: userId },
+        { mainGroupId: group._id },
+      );
+    }
 
     devLogger("Group created successfully");
 

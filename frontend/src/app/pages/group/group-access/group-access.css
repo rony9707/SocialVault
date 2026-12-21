@@ -5,7 +5,7 @@
 .eyebrow { color:#7559ff;text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:800; }
 .member-count { color:#777e91;background:#f5f6fa;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700; }
 .group-meta { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0;padding:18px 0;border-block:1px solid #edf0f6; }
-.group-meta div { display:grid;gap:5px; }
+.group-meta div { display:grid;gap:5px; border-inline:1px solid #edf0f6;padding-inline:16px; }
 .group-meta dt { color:#9297a8;font-size:12px;text-transform:uppercase;font-weight:800; }
 .group-meta dd { margin:0;font-weight:700;overflow-wrap:anywhere; }
 .invite-form { display:grid;gap:8px; }

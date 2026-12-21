@@ -28,6 +28,18 @@
         </a>
       </div>
 
+      <div class="settings">
+        <button
+          class="settings-button"
+          type="button"
+          (click)="toggleSettings()"
+          [attr.aria-expanded]="settingsOpen()"
+          aria-label="Group settings"
+        >
+          ⚙
+        </button>
+      </div>
+
       <app-mobile-header-actions></app-mobile-header-actions>
       @if (clerk.signedIn()) {
         <button class="logout-btn" type="button" (click)="logout()">
@@ -48,3 +60,10 @@
     }
   </nav>
 </header>
+@if (settingsOpen()) {
+  <app-settings-dialog
+    [groups]="settingsGroups()"
+    (closed)="settingsOpen.set(false)"
+    (mainChanged)="onMainChanged($event)"
+  ></app-settings-dialog>
+}

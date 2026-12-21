@@ -1,4 +1,4 @@
-import { Component, ComponentRef, OnInit, ViewChild, ViewContainerRef, effect, inject, signal } from '@angular/core';
+import { Component, ComponentRef, OnDestroy, OnInit, ViewChild, ViewContainerRef, effect, inject, signal } from '@angular/core';
 import { ClerkService } from '../../shared/services/clerk.service';
 import { Router } from '@angular/router';
 import { PresenceService } from '../../shared/services/presence.service';
@@ -8,7 +8,6 @@ import { AppAlert } from '../../shared/components/app-alert/app-alert';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { NotificationService } from '../../shared/services/notification.service';
-import { GroupService } from '../../shared/services/group.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -16,12 +15,12 @@ import { GroupService } from '../../shared/services/group.service';
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   private readonly clerk = inject(ClerkService);
   private readonly presence = inject(PresenceService);
   private readonly notifications = inject(NotificationService);
-  private readonly groupService = inject(GroupService);
   constructor() {
+    window.addEventListener('main-group-changed', this.handleMainGroupChanged);
     effect(() => {
       const removed = this.presence.groupRemoved();
       if (!removed) return;
@@ -46,6 +45,20 @@ export class DashboardComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
 
+  private readonly handleMainGroupChanged = (event: Event) => {
+    const groupId = (event as CustomEvent<string>).detail;
+    this.groups.update((groups) =>
+      groups.map((group) => ({
+        ...group,
+        isMain: String(group._id) === groupId,
+      })),
+    );
+  };
+
+  ngOnDestroy(): void {
+    window.removeEventListener('main-group-changed', this.handleMainGroupChanged);
+  }
+
   async ngOnInit() {
     try {
       await this.clerk.initialize();
@@ -64,22 +77,7 @@ export class DashboardComponent implements OnInit {
 
   async loadGroups() {
     const body = await firstValueFrom(this.http.get<any>('/api/group/getgroups/me'));
-    const groups = body.data || [];
-    const groupsWithPermissions = await Promise.all(
-      groups.map(async (group: any) => {
-        try {
-          const detail = await firstValueFrom(this.groupService.getGroup(group._id));
-          return {
-            ...group,
-            isAdmin: detail.isAdmin,
-            isCreator: detail.isCreator,
-          };
-        } catch {
-          return { ...group, isAdmin: false, isCreator: false };
-        }
-      }),
-    );
-    this.groups.set(groupsWithPermissions);
+    this.groups.set(body.data || []);
     this.loading.set(false);
   }
 
@@ -87,8 +85,8 @@ export class DashboardComponent implements OnInit {
     if (!this.dialogHost || this.dialogRef) return;
     this.dialogRef = this.dialogHost.createComponent(GroupCreateDialog);
     this.dialogRef.instance.cancelled.subscribe(() => this.closeCreateDialog());
-    this.dialogRef.instance.create.subscribe(({ name, description }) =>
-      void this.createGroup(name, description),
+    this.dialogRef.instance.create.subscribe(({ name, description, isMain }) =>
+      void this.createGroup(name, description, isMain),
     );
   }
 
@@ -97,16 +95,21 @@ export class DashboardComponent implements OnInit {
     this.dialogRef = undefined;
   }
 
-  async createGroup(name: string, description: string) {
+  async createGroup(name: string, description: string, isMain: boolean) {
     if (name.length < 2) return;
     this.creating.set(true);
     this.error.set('');
     try {
       const body = await firstValueFrom(
-        this.http.post<any>('/api/group/creategroup', { name, description }),
+        this.http.post<any>('/api/group/creategroup', { name, description, isMain }),
       );
       const createdGroup = body.group || body.data;
-      if (createdGroup) this.groups.update((groups) => [createdGroup, ...groups]);
+      if (createdGroup) {
+        this.groups.update((groups) => [
+          { ...createdGroup, isMain: isMain },
+          ...groups.map((group) => isMain ? { ...group, isMain: false } : group),
+        ]);
+      }
       this.searchQuery.set('');
       this.dialogRef?.instance.succeeded();
       this.closeCreateDialog();

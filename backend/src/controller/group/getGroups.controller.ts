@@ -5,6 +5,7 @@ import runApiPrechecks from "../../common/functions/common.functions";
 import { globalConfig } from "../../config/global.config";
 import { getPagination, getPaginationMeta } from "../../utils/pagenation.util";
 import { GroupInvitation } from "../../models/groupInvitation.model";
+import { User } from "../../models/user.model";
 
 export const getGroup = async (req: Request, res: Response) => {
   try {
@@ -160,12 +161,17 @@ export const getGroups = async (req: Request, res: Response) => {
     });
 
     const userId = (req as any).user?.userId;
+    const localUser = await User.findOne({ clerkId: userId }).lean();
+    const mainGroupId = localUser?.mainGroupId ? String(localUser.mainGroupId) : "";
     const groupsWithInvitations = groups.map((group) => {
       const isAdmin =
         group.createdBy?.userId === userId ||
         ((group as any).admins || []).some((admin: any) => admin.userId === userId);
       return {
         ...group.toObject(),
+        isMain: String(group._id) === mainGroupId,
+        isAdmin,
+        isCreator: group.createdBy?.userId === userId,
         invitations: isAdmin
           ? invitationsByGroup.get(String(group._id)) || []
           : [],

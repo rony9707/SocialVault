@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { describe } from "node:test";
 
 const groupSchema = new mongoose.Schema({
   name: {

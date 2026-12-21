@@ -28,6 +28,14 @@
         placeholder="What is this group for?"
         rows="3"
       ></textarea>
+      <label class="main-option">
+        <input
+          type="checkbox"
+          [checked]="isMain()"
+          (change)="isMain.set($any($event.target).checked)"
+        />
+        Make this my main group
+      </label>
       @if (error()) {
         <p class="form-error" role="alert">{{ error() }}</p>
       }

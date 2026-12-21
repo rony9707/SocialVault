@@ -8,9 +8,10 @@ import { GroupNotifications } from './group-notifications/group-notifications';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs/internal/firstValueFrom';
 import { MobileHeaderActions } from './mobile-header-actions/mobile-header-actions';
+import { SettingsDialog } from '../settings-dialog/settings-dialog';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, GroupNotifications, MobileHeaderActions],
+  imports: [RouterLink, RouterLinkActive, GroupNotifications, MobileHeaderActions, SettingsDialog],
   selector: 'app-header',
   styleUrl: './header.css',
   templateUrl: './header.html',
@@ -22,13 +23,17 @@ export class Header {
   public readonly presence = inject(PresenceService);
   private readonly notifications = inject(NotificationService);
   readonly notificationsOpen = signal(false);
+  readonly settingsOpen = signal(false);
+  readonly settingsGroups = signal<any[]>([]);
   private notificationSetupStarted = false;
 
   private readonly http = inject(HttpClient);
 
   constructor() {
     effect(() => {
-      if (this.clerk.signedIn()) void this.setupNotifications();
+      if (this.clerk.signedIn()) {
+        void this.setupNotifications();
+      }
     });
     effect(() => {
       const removed = this.presence.groupRemoved();
@@ -61,6 +66,32 @@ export class Header {
 
   toggleNotifications() {
     this.notificationsOpen.update((open) => !open);
+  }
+
+  async toggleSettings(): Promise<void> {
+    if (this.settingsOpen()) {
+      this.settingsOpen.set(false);
+      return;
+    }
+    try {
+      const response = await firstValueFrom(
+        this.http.get<any>('/api/group/getgroups/me'),
+      );
+      this.settingsGroups.set(response.data || []);
+      this.settingsOpen.set(true);
+    } catch {
+      this.notifications.error('Unable to load groups.');
+    }
+  }
+
+  onMainChanged(groupId: string): void {
+    this.settingsGroups.update((groups) =>
+      groups.map((group) => ({
+        ...group,
+        isMain: String(group._id) === groupId,
+      })),
+    );
+    window.dispatchEvent(new CustomEvent('main-group-changed', { detail: groupId }));
   }
 
   async logout() {

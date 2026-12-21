@@ -20,7 +20,10 @@
 } @else {
   <div class="grid">
     @for (group of visibleGroups(); track group._id) {
-      <article class="group-card">
+      <article class="group-card" [class.main-card]="group.isMain">
+        @if (group.isMain) {
+          <span class="main-group-badge" aria-label="Main group">★ Main</span>
+        }
         <a class="card-link" [routerLink]="['/groups', group._id]">
           <div class="cover">
             <span class="cover-mark">{{ (group.name || '?').slice(0, 1).toUpperCase() }}</span>

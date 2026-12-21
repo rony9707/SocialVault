@@ -3,11 +3,14 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ClerkService } from '../../../services/clerk.service';
 import { Router } from '@angular/router';
 import { NotificationService } from '../../../services/notification.service';
+import { SettingsDialog } from '../../settings-dialog/settings-dialog';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-mobile-header-actions',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, SettingsDialog],
   templateUrl: './mobile-header-actions.html',
   styleUrl: './mobile-header-actions.css',
 })
@@ -17,6 +20,9 @@ export class MobileHeaderActions {
   private readonly notifications = inject(NotificationService);
   readonly open = signal(false);
   readonly closing = signal(false);
+  readonly settingsOpen = signal(false);
+  readonly settingsGroups = signal<any[]>([]);
+  private readonly http = inject(HttpClient);
   private closeTimer?: ReturnType<typeof setTimeout>;
 
   toggle() {
@@ -35,6 +41,28 @@ export class MobileHeaderActions {
       this.open.set(false);
       this.closing.set(false);
     }, 180);
+  }
+
+  async toggleSettings(): Promise<void> {
+    try {
+      const response = await firstValueFrom(
+        this.http.get<any>('/api/group/getgroups/me'),
+      );
+      this.settingsGroups.set(response.data || []);
+      this.settingsOpen.set(true);
+    } catch {
+      this.notifications.error('Unable to load groups.');
+    }
+  }
+
+  onMainChanged(groupId: string): void {
+    this.settingsGroups.update((groups) =>
+      groups.map((group) => ({
+        ...group,
+        isMain: String(group._id) === groupId,
+      })),
+    );
+    window.dispatchEvent(new CustomEvent('main-group-changed', { detail: groupId }));
   }
 
   @HostListener('document:keydown.escape')
