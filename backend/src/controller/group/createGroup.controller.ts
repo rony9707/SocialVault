@@ -1,4 +1,4 @@
-import { devLogger } from "../../utils/logger.util";
+import { logger } from "../../utils/logger.util";
 import { groupConfig } from "../../config/group.config";
 import { Group } from "../../models/group.model";
 import { Request, Response } from "express";
@@ -48,7 +48,7 @@ export const createGroup = async (req: Request, res: Response) => {
       );
     }
 
-    devLogger("Group created successfully");
+    logger("Group created successfully");
 
     return res.status(201).json({
       success: true,
@@ -56,7 +56,7 @@ export const createGroup = async (req: Request, res: Response) => {
       group,
     });
   } catch (error: any) {
-    devLogger("Create Group Error:", error);
+    logger("Create Group Error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",
@@ -76,7 +76,7 @@ async function checkAPIData(
       success: false,
       message: "Group name and description are required",
     });
-    devLogger("Group Creation Failed: Group name and description are required");
+    logger("Group Creation Failed: Group name and description are required");
     return false;
   }
 
@@ -85,7 +85,7 @@ async function checkAPIData(
       success: false,
       message: "User email is required",
     });
-    devLogger("Group Creation Failed: User email is required");
+    logger("Group Creation Failed: User email is required");
     return false;
   }
 
@@ -99,7 +99,7 @@ async function checkAPIData(
       success: false,
       message: `You can create a maximum of ${groupConfig.maxGroupSizePerUser} groups only`,
     });
-    devLogger(
+    logger(
       `Group Creation Failed: Max groups reached (${groupConfig.maxGroupSizePerUser})`,
     );
     return false;

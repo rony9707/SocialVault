@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { User } from "../../models/user.model";
 import { Group } from "../../models/group.model";
 import { GroupInvitation } from "../../models/groupInvitation.model";
+import { logger } from "../../utils/logger.util";
 import { emitToUser } from "../../websocket";
 
 export const respondToInvite = async (req: Request, res: Response) => {
@@ -72,13 +73,17 @@ export const respondToInvite = async (req: Request, res: Response) => {
         status: invite.status,
       });
     });
-
+    logger("RespondToInvite:", {
+      groupId,
+      recipientEmail: invite.recipientEmail,
+      status: invite.status,
+    });
     return res.status(200).json({
       success: true,
       message: `Invite ${action}ed successfully`,
     });
   } catch (error) {
-    console.error("RespondToInvite Error:", error);
+    logger("RespondToInvite Error:", error);
 
     return res.status(500).json({
       success: false,

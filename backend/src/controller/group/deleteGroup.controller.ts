@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { Group } from "../../models/group.model";
 import mongoose from "mongoose";
-import { devLogger } from "../../utils/logger.util";
+import { logger } from "../../utils/logger.util";
 import runApiPrechecks from "../../common/functions/common.functions";
 import { globalConfig } from "../../config/global.config";
 import { User } from "../../models/user.model";
@@ -22,7 +22,7 @@ export const deleteGroup = async (req: Request, res: Response) => {
 
     // Validate Mongo ObjectId
     if (!mongoose.Types.ObjectId.isValid(groupId)) {
-      devLogger("Delete Group Failed: Invalid group ID");
+      logger("Delete Group Failed: Invalid group ID");
       return res.status(400).json({
         success: false,
         message: "Invalid group ID",
@@ -33,7 +33,7 @@ export const deleteGroup = async (req: Request, res: Response) => {
     const group = await Group.findById(groupId);
 
     if (!group) {
-      devLogger("Delete Group Failed: Group not found");
+      logger("Delete Group Failed: Group not found");
       return res.status(404).json({
         success: false,
         message: "Group not found",
@@ -42,7 +42,7 @@ export const deleteGroup = async (req: Request, res: Response) => {
 
     // Only creator can delete
     if (group?.createdBy?.userId !== userId) {
-      devLogger("Delete Group Failed: User is not the creator of the group");
+      logger("Delete Group Failed: User is not the creator of the group");
       return res.status(403).json({
         success: false,
         message: "You are not allowed to delete this group",
@@ -52,14 +52,17 @@ export const deleteGroup = async (req: Request, res: Response) => {
     await GroupInvitation.deleteMany({ groupId: group._id });
     await Group.findByIdAndDelete(groupId);
 
-    devLogger("Group deleted successfully");
+    logger("Group deleted successfully by user:", {
+      userId,
+      groupId,
+    });
 
     return res.json({
       success: true,
       message: "Group deleted successfully",
     });
   } catch (error) {
-    devLogger("Delete Group Error:", error);
+    logger("Delete Group Error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",

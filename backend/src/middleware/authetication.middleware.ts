@@ -1,5 +1,6 @@
 import { clerkClient, getAuth } from "@clerk/express";
 import { Request, Response, NextFunction } from "express";
+import { logger } from "../utils/logger.util";
 
 export const requireAuth = async (
   req: Request,
@@ -25,7 +26,7 @@ export const requireAuth = async (
     };
     next();
   } catch (error) {
-    console.error("Auth Middleware Error:", error);
+    logger("Auth Middleware Error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",

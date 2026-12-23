@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { PresenceService } from '../../shared/services/presence.service';
 import { ImageViewer } from './image-viewer/image-viewer';
+import { ImageCacheService } from '../../shared/services/image-cache.service';
 
 @Component({
   selector: 'app-group',
@@ -23,6 +24,7 @@ export class GroupComponent implements OnInit {
   private readonly groupService = inject(GroupService);
   private readonly presence = inject(PresenceService);
   private readonly http = inject(HttpClient);
+  private readonly imageCache = inject(ImageCacheService);
   @ViewChild('groupAccess') groupAccess?: GroupAccess;
   readonly group = signal<any>(null);
   readonly isAdmin = signal(false);
@@ -42,7 +44,6 @@ export class GroupComponent implements OnInit {
   readonly selectedImageIds = signal<string[]>([]);
   readonly selectionMenuOpen = signal(false);
   readonly imagesLoading = signal(false);
-  private imageRequest?: Promise<void>;
   constructor() {
     effect(() => {
       const status = this.presence.inviteStatus();
@@ -108,28 +109,21 @@ export class GroupComponent implements OnInit {
   }
 
   async loadImages(page = this.imagePage()) {
-    if (this.imageRequest) return this.imageRequest;
     const groupId = this.route.snapshot.paramMap.get('id');
     if (!groupId) return;
     this.imagesLoading.set(true);
-    this.imageRequest = (async () => {
-      try {
-        const response = await firstValueFrom(
-          this.http.get<any>(
-            `/api/upload/group/${encodeURIComponent(groupId)}?page=${page}&limit=${this.imagePageSize}`,
-          ),
-        );
-        this.imagePage.set(response.meta?.page || page);
-        this.imagePages.set(response.meta?.pages || 1);
-        this.images.set(response.data || []);
-      } catch (error) {
-        console.error('Unable to load images', error);
-      } finally {
-        this.imageRequest = undefined;
-        this.imagesLoading.set(false);
-      }
-    })();
-    return this.imageRequest;
+    try {
+      const response = await firstValueFrom(
+        this.imageCache.getPage(groupId, page, this.imagePageSize),
+      );
+      this.imagePage.set(response.meta?.page || page);
+      this.imagePages.set(response.meta?.pages || 1);
+      this.images.set(response.data || []);
+    } catch (error) {
+      console.error('Unable to load images', error);
+    } finally {
+      this.imagesLoading.set(false);
+    }
   }
 
   openImage(index: number) {
@@ -154,6 +148,7 @@ export class GroupComponent implements OnInit {
       await firstValueFrom(
         this.http.delete('/api/upload/selected', { body: { ids } }),
       );
+      this.imageCache.invalidateGroup(this.route.snapshot.paramMap.get('id') || '');
       this.selectedImageIds.set([]);
       this.selectionMenuOpen.set(false);
       await this.loadImages(this.imagePage());
@@ -236,6 +231,7 @@ export class GroupComponent implements OnInit {
     this.uploading.set(true);
     try {
       await firstValueFrom(this.http.post('/api/upload/uploadImage', formData));
+      this.imageCache.invalidateGroup(groupId);
       await this.loadImages();
     } catch (error) {
       const httpError = error as HttpErrorResponse;
@@ -272,6 +268,7 @@ export class GroupComponent implements OnInit {
       await firstValueFrom(
         this.http.delete(`/api/upload/${encodeURIComponent(image._id)}`),
       );
+      this.imageCache.invalidateGroup(this.route.snapshot.paramMap.get('id') || '');
       await this.loadImages(this.imagePage());
     } catch (error) {
       const httpError = error as HttpErrorResponse;

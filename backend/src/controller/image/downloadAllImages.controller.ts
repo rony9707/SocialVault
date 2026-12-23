@@ -1,12 +1,14 @@
 import { Request, Response } from "express";
 import { GroupImage } from "../../models/groupImage.model";
 import { canAccessGroup } from "./groupAccess";
+import { logger } from "../../utils/logger.util";
 
 function crc32(buffer: Buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
     crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    for (let bit = 0; bit < 8; bit++)
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
@@ -51,9 +53,13 @@ export function createStoredZip(files: Array<{ name: string; data: Buffer }>) {
 
 export const downloadAllImages = async (req: Request, res: Response) => {
   try {
-    const groupId = Array.isArray(req.params.groupId) ? req.params.groupId[0] : req.params.groupId;
-    if (!await canAccessGroup(req, groupId)) {
-      return res.status(404).json({ success: false, message: "Group not found or inaccessible" });
+    const groupId = Array.isArray(req.params.groupId)
+      ? req.params.groupId[0]
+      : req.params.groupId;
+    if (!(await canAccessGroup(req, groupId))) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Group not found or inaccessible" });
     }
     const images = await GroupImage.find({ groupId }).sort({ createdAt: 1 });
     const files = [];
@@ -66,10 +72,15 @@ export const downloadAllImages = async (req: Request, res: Response) => {
       });
     }
     res.setHeader("Content-Type", "application/zip");
-    res.setHeader("Content-Disposition", `attachment; filename="group-${groupId}-images.zip"`);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="group-${groupId}-images.zip"`,
+    );
     return res.send(createStoredZip(files));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to download images";
+    logger("Download All Images Error:", error);
+    const message =
+      error instanceof Error ? error.message : "Unable to download images";
     return res.status(500).json({ success: false, message });
   }
 };
@@ -78,16 +89,22 @@ export const downloadSelectedImages = async (req: Request, res: Response) => {
   try {
     const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
     if (!ids.length) {
-      return res.status(400).json({ success: false, message: "No images selected" });
+      return res
+        .status(400)
+        .json({ success: false, message: "No images selected" });
     }
 
     const images = await GroupImage.find({ _id: { $in: ids } });
     if (!images.length) {
-      return res.status(404).json({ success: false, message: "Images not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Images not found" });
     }
     const groupId = String(images[0].groupId);
-    if (!await canAccessGroup(req, groupId)) {
-      return res.status(404).json({ success: false, message: "Images not found or inaccessible" });
+    if (!(await canAccessGroup(req, groupId))) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Images not found or inaccessible" });
     }
 
     const files = [];
@@ -100,10 +117,17 @@ export const downloadSelectedImages = async (req: Request, res: Response) => {
       });
     }
     res.setHeader("Content-Type", "application/zip");
-    res.setHeader("Content-Disposition", 'attachment; filename="selected-images.zip"');
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="selected-images.zip"',
+    );
     return res.send(createStoredZip(files));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to download selected images";
+    logger("Download Selected Images Error:", error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Unable to download selected images";
     return res.status(500).json({ success: false, message });
   }
 };

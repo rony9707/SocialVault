@@ -14,6 +14,10 @@ const userSchema = new mongoose.Schema({
   name: {
     type: String,
   },
+  imageUrl: {
+    type: String,
+    default: null,
+  },
   createdDate: {
     type: Date,
     default: Date.now,

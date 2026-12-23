@@ -46,3 +46,129 @@ cd ../frontend && npm run build
 ```
 
 This repository includes backend foundations for authentication, users, groups, invitations, photos, MongoDB models, ImageKit uploads, and Socket.IO. External services require valid environment configuration and are not available until credentials are supplied.
+
+## Backend API
+
+The backend Express routes are mounted at `/auth`, `/group`, and `/upload`. The frontend development proxy exposes them under `/api` and rewrites `/api` away, for example `/api/group/getgroups/me` reaches `/group/getgroups/me`.
+
+Unless noted otherwise, routes use Clerk authentication. Send the Clerk session according to your configured Clerk/Express integration; unauthenticated requests return `401`:
+
+```json
+{ "success": false, "message": "Unauthorized" }
+```
+
+The `requireAuth` middleware also returns `500` if Clerk user lookup fails.
+
+### Authentication and users
+
+| Method | Route | Auth | Purpose | Request / result |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/auth/config` | No | Return the Clerk publishable key. | Response: `{ "publishableKey": "..." }`; `500` if not configured. |
+| `GET` | `/api/auth/login` | Yes | Create or update the local SocialVault user and update `lastLogin`. | Response includes `message: "You are authenticated!"` and `authenticated: true`. |
+| `GET` | `/api/auth/usersearch?email=<text>` | Yes | Find registered emails beginning with the search text. | Query: `email` (required). Response: `{ "success": true, "emails": ["..."] }`. |
+| `GET` | `/api/auth/profile` | Yes | Return the authenticated user's profile. | Response: `{ "success": true, "data": { clerkId, fullName, imageUrl, primaryEmailAddress, createdAt, lastLogin } }`. |
+| `POST` | `/api/auth/logout` | Yes | Mark the local user offline and update `lastSeen`. | Response: `{ "success": true, "message": "Logged out successfully" }`. |
+
+Example user-search request:
+
+```text
+GET /api/auth/usersearch?email=ron
+```
+
+### Groups
+
+| Method | Route | Auth | Purpose | Request / result |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/group/creategroup` | Yes | Create a group. | JSON body: `{ "name", "description", "isMain" }`; `description` may be optional in the controller even though it currently validates it. `201`: `{ "success": true, "message": "Group created successfully", "group": ... }`. |
+| `DELETE` | `/api/group/deletegroup/:groupId` | Yes | Delete a group; creator only. | `groupId` must be a valid MongoDB ObjectId. Response: `{ "success": true, "message": "Group deleted successfully" }`. |
+| `GET` | `/api/group/getgroups/:email` | Yes | List groups visible to an email. | Use `me` for the authenticated email. Optional query: `type=all|created|shared`, `page`, `limit`. Default page size is 10. |
+| `GET` | `/api/group/:groupId` | Yes | Return group detail and membership metadata. | Returns `data`, `isAdmin`, `isCreator`, `admins`, and `invitations` when permitted. |
+| `PUT` | `/api/group/manageGroupAccess/:groupId/:email/:action` | Yes | Invite/remove a member or change admin status. | `action`: `add`, `remove`, `makeadmin`, or `removeadmin`. The email is URL-encoded. |
+| `GET` | `/api/group/userNotifications` | Yes | List invitations for the authenticated user. | Response includes `data` and `unreadCount`. |
+| `POST` | `/api/group/respondToInvite/:groupId/:action` | Yes | Accept or reject a pending invitation. | `action`: `accept` or `reject`. |
+| `PUT` | `/api/group/main/:groupId` | Yes | Set a user's main group. | Response includes `mainGroupId`. |
+
+Group-list example:
+
+```text
+GET /api/group/getgroups/me?type=all&page=1&limit=20
+```
+
+The list response has this general shape:
+
+```json
+{
+  "success": true,
+  "type": "all",
+  "data": [],
+  "meta": { "total": 0, "page": 1, "limit": 20, "pages": 0 }
+}
+```
+
+Group list items include group fields plus `isMain`, `isAdmin`, `isCreator`, and `invitations` (where the authenticated user is an admin).
+
+Access-management behavior:
+
+- `add` creates a pending invitation for a registered user.
+- `remove` removes access and may also remove the invitation.
+- `makeadmin` requires the target to already have access.
+- `removeadmin` changes admin status.
+- Only the creator can change administrators.
+- The creator cannot be removed.
+
+### Images
+
+All image routes require Clerk authentication and group/image access is checked by the controller.
+
+| Method | Route | Auth | Purpose | Request / result |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/upload/uploadImage` | Yes | Upload one image to a group. | `multipart/form-data`: `image` (one image, maximum 20 MB) and `groupId`. `201`: `{ "success": true, "data": image }`. |
+| `GET` | `/api/upload/group/:groupId?page=<page>&limit=<limit>` | Yes | Return a paginated group image list. | `page` defaults to 1 and `limit` defaults to 1. Response: `{ "success": true, "data": [], "meta": { "page", "limit", "total", "pages" } }`. |
+| `GET` | `/api/upload/download-all/:groupId` | Yes | Download all accessible group images as a ZIP. | Binary `application/zip` response. |
+| `POST` | `/api/upload/download-selected` | Yes | Download selected accessible images as a ZIP. | JSON body: `{ "ids": ["imageId", "..."] }`. |
+| `GET` | `/api/upload/download/:imageId` | Yes | Download an original image. | Streams the stored image with a download `Content-Disposition` header. |
+| `DELETE` | `/api/upload/selected` | Yes | Delete selected images. | JSON body: `{ "ids": ["imageId", "..."] }`; creator/admin authorization. |
+| `DELETE` | `/api/upload/:imageId` | Yes | Delete one image. | Creator/admin authorization; returns `{ "success": true }`. |
+
+Upload example:
+
+```text
+POST /api/upload/uploadImage
+Content-Type: multipart/form-data
+
+image=<file>
+groupId=<group ObjectId>
+```
+
+Stored image objects include `groupId`, `fileId`, `name`, `originalUrl`, `thumbnailUrl`, `uploadedBy`, `createdAt`, and `updatedAt`.
+
+### Common errors
+
+Controllers commonly return JSON of these forms:
+
+```json
+{ "success": false, "message": "Error description" }
+```
+
+or:
+
+```json
+{ "success": false, "error": "Error description" }
+```
+
+Typical status codes are `400` for invalid input, `401` for missing authentication, `403` for insufficient permissions, `404` for missing/inaccessible resources, `409`-style application validation is generally returned as `400`, and `500` for server/provider failures.
+
+### Socket.IO
+
+The backend also attaches Socket.IO to the HTTP server. Connect with an authenticated Clerk token:
+
+```js
+io({ auth: { token } });
+```
+
+Client events:
+
+- `join_group(groupId)` — join a group room.
+- `leave_group(groupId)` — leave a group room.
+
+Server-to-user events emitted by the backend include `group_invite`, `group_removed`, and `group_invite_status`.

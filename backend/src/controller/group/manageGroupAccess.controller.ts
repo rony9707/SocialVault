@@ -1,4 +1,4 @@
-import { devLogger } from "../../utils/logger.util";
+import { logger } from "../../utils/logger.util";
 import { Group } from "../../models/group.model";
 import { Request, Response } from "express";
 import runApiPrechecks from "../../common/functions/common.functions";
@@ -32,13 +32,15 @@ export const modifyGroup = async (req: Request, res: Response) => {
     const group = await Group.findById(groupId);
 
     if (!group) {
-      devLogger("Modify Group Failed: Group not found");
+      logger("Modify Group Failed: Group not found");
       return res
         .status(404)
         .json({ success: false, message: "Group not found" });
     }
     if (!group.createdBy) {
-      return res.status(500).json({ success: false, message: "Group creator data is missing" });
+      return res
+        .status(500)
+        .json({ success: false, message: "Group creator data is missing" });
     }
 
     const admins = (group as any).admins?.length
@@ -62,7 +64,7 @@ export const modifyGroup = async (req: Request, res: Response) => {
       authenticatedEmail.toLowerCase() === email.toLowerCase();
 
     if (!isAdmin && !isLeavingOwnMembership) {
-      devLogger("Modify Group Failed: Unauthorized");
+      logger("Modify Group Failed: Unauthorized");
       return res.status(403).json({
         success: false,
         message: "You are not authorized to modify this group",
@@ -81,7 +83,7 @@ export const modifyGroup = async (req: Request, res: Response) => {
 
     // Prevent removing creator
     if (action === "remove" && email === group?.createdBy?.email) {
-      devLogger("Modify Group Failed: Cannot remove creator");
+      logger("Modify Group Failed: Cannot remove creator");
       return res.status(400).json({
         success: false,
         message: "Creator cannot be removed from the group",
@@ -100,7 +102,9 @@ export const modifyGroup = async (req: Request, res: Response) => {
 
       const targetUser = await User.findOne({ email });
       if (!targetUser) {
-        return res.status(404).json({ success: false, message: "User not found" });
+        return res
+          .status(404)
+          .json({ success: false, message: "User not found" });
       }
       if (action === "makeadmin") {
         if (!group.access.includes(email)) {
@@ -152,7 +156,9 @@ export const modifyGroup = async (req: Request, res: Response) => {
 
       const invitedUser = await User.findOne({ email: email.toLowerCase() });
       if (!invitedUser) {
-        return res.status(404).json({ success: false, message: "User not found" });
+        return res
+          .status(404)
+          .json({ success: false, message: "User not found" });
       }
       await GroupInvitation.create({
         groupId: group._id,
@@ -178,7 +184,10 @@ export const modifyGroup = async (req: Request, res: Response) => {
 
       // remove notification
       const removedUser = await User.findOne({ email: email.toLowerCase() });
-      await GroupInvitation.deleteMany({ groupId: group._id, recipientEmail: email.toLowerCase() });
+      await GroupInvitation.deleteMany({
+        groupId: group._id,
+        recipientEmail: email.toLowerCase(),
+      });
 
       if (removedUser?.clerkId && !isLeavingOwnMembership) {
         emitToUser(removedUser.clerkId, "group_removed", {
@@ -196,7 +205,7 @@ export const modifyGroup = async (req: Request, res: Response) => {
       message,
     });
   } catch (error: any) {
-    devLogger("Modify Group Error:", error);
+    logger("Modify Group Error:", error);
 
     return res.status(500).json({
       success: false,
@@ -212,7 +221,7 @@ async function checkAPIData(
   action: string,
 ): Promise<boolean> {
   if (!groupId) {
-    devLogger("Modify Group Failed: groupId is required");
+    logger("Modify Group Failed: groupId is required");
     res.status(400).json({ success: false, message: "Group ID is required" });
     return false;
   }
@@ -221,7 +230,7 @@ async function checkAPIData(
   const userExists = await User.findOne({ email });
 
   if (!userExists) {
-    devLogger("Modify Group Failed: Email not found in User collection");
+    logger("Modify Group Failed: Email not found in User collection");
     res.status(400).json({
       success: false,
       message: "User with this email does not exist",
@@ -230,13 +239,13 @@ async function checkAPIData(
   }
 
   if (!email) {
-    devLogger("Modify Group Failed: email is required");
+    logger("Modify Group Failed: email is required");
     res.status(400).json({ success: false, message: "Email is required" });
     return false;
   }
 
   if (!["add", "remove", "makeadmin", "removeadmin"].includes(action)) {
-    devLogger("Modify Group Failed: Invalid action");
+    logger("Modify Group Failed: Invalid action");
     res.status(400).json({
       success: false,
       message: "Invalid group action",

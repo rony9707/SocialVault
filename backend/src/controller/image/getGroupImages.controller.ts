@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { GroupImage } from "../../models/groupImage.model";
+import { logger } from "../../utils/logger.util";
 import { canAccessGroup } from "./groupAccess";
 
 export const getGroupImages = async (req: Request, res: Response) => {
@@ -9,11 +10,16 @@ export const getGroupImages = async (req: Request, res: Response) => {
       : req.params.groupId;
     const group = await canAccessGroup(req, groupId);
     if (!group) {
-      return res.status(404).json({ success: false, message: "Group not found or inaccessible" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Group not found or inaccessible" });
     }
 
     const page = Math.max(1, parseInt(String(req.query.page || "1"), 10) || 1);
-    const limit = Math.max(1, parseInt(String(req.query.limit || "1"), 10) || 1);
+    const limit = Math.max(
+      1,
+      parseInt(String(req.query.limit || "1"), 10) || 1,
+    );
     const filter = { groupId: group._id };
     const total = await GroupImage.countDocuments(filter);
     const images = await GroupImage.find(filter)
@@ -27,7 +33,9 @@ export const getGroupImages = async (req: Request, res: Response) => {
       meta: { page, limit, total, pages: Math.ceil(total / limit) },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to load images";
+    logger("Get Group Images Error:", error);
+    const message =
+      error instanceof Error ? error.message : "Unable to load images";
     return res.status(500).json({ success: false, message });
   }
 };

@@ -2,6 +2,7 @@ import runApiPrechecks from "../../common/functions/common.functions";
 import { User } from "../../models/user.model";
 import { Request, Response } from "express";
 import { globalConfig } from "../../config/global.config";
+import { logger } from "../../utils/logger.util";
 
 export const userSearch = async (req: Request, res: Response) => {
   try {
@@ -37,7 +38,7 @@ export const userSearch = async (req: Request, res: Response) => {
       emails: emailList,
     });
   } catch (error) {
-    console.error("User Search Error:", error);
+    logger("User Search Error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",

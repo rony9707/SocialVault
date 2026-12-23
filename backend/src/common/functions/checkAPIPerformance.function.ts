@@ -1,4 +1,4 @@
-import { devLogger } from "../../utils/logger.util";
+import { logger } from "../../utils/logger.util";
 import { Request, Response, NextFunction } from "express";
 
 /**
@@ -20,10 +20,10 @@ export function apiPerformanceLogger(
       method: req.method,
       url: req.originalUrl,
       statusCode: res.statusCode,
-      durationMs: `${durationMs.toFixed(2)} ms`
+      durationMs: `${durationMs.toFixed(2)} ms`,
     };
 
-    devLogger("[PERF]", logData);
+    logger("[PERF]", logData);
   });
 
   next();
