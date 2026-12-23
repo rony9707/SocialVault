@@ -12,15 +12,34 @@ import { apiPerformanceLogger } from "./common/functions/checkAPIPerformance.fun
 import authRouter from "./routes/auth.route";
 import groupRouter from "./routes/group.route";
 import { attachWebsocket } from "./websocket";
-import { logger } from "./utils/logger.util";
 
 const app = express();
 
 /* -------------------- Middleware -------------------- */
+const configuredOrigins = [
+  process.env.frontEndConnectionString,
+  ...(process.env.CORS_ORIGINS || "").split(","),
+]
+  .map((origin) => origin?.trim().replace(/\/+$/, ""))
+  .filter(Boolean) as string[];
+
+const isLocalOrigin = (origin: string) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
 app.use(
   clerkMiddleware(),
   cors({
-    origin: process.env.frontEndConnectionString,
+    origin: (origin, callback) => {
+      // Native apps send no Origin header. Browsers must match an allowed origin.
+      if (
+        !origin ||
+        configuredOrigins.includes(origin) ||
+        (process.env.NODE_ENV !== "production" && isLocalOrigin(origin))
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -59,23 +78,16 @@ let connectionPromise: Promise<void> | undefined;
 
 async function configureMongoDns() {
   const mongoUri = process.env.DBConnectionString;
-  if (!mongoUri?.startsWith("mongodb+srv://") || process.env.VERCEL === "1")
-    return;
+  if (!mongoUri?.startsWith("mongodb+srv://") || process.env.VERCEL === "1") return;
 
   const host = new URL(mongoUri).hostname;
   const srvHost = `_mongodb._tcp.${host}`;
 
   try {
     await dns.promises.resolveSrv(srvHost);
-  } catch (error) {
-    logger("MongoDB SRV DNS resolution failed:", error);
+  } catch {
     dns.setServers(["1.1.1.1", "1.0.0.1"]);
-    try {
-      await dns.promises.resolveSrv(srvHost);
-    } catch (fallbackError) {
-      logger("MongoDB fallback SRV DNS resolution failed:", fallbackError);
-      throw fallbackError;
-    }
+    await dns.promises.resolveSrv(srvHost);
   }
 }
 
@@ -88,7 +100,7 @@ const connectDB = async () => {
     await mongoose.connect(process.env.DBConnectionString as string);
     isConnected = true;
 
-    logger("MongoDB connected");
+    console.log("MongoDB connected");
   })();
 
   try {
@@ -114,11 +126,11 @@ if (process.env.VERCEL !== "1") {
       const server = http.createServer(app);
       attachWebsocket(server);
       server.listen(PORT, "0.0.0.0", () => {
-        logger(`Server running on http://localhost:${PORT}`);
+        console.log(`Server running on http://localhost:${PORT}`);
       });
     })
     .catch((error) => {
-      logger("Failed to start SocialVault:", error);
+      console.error("Failed to start SocialVault:", error);
       process.exitCode = 1;
     });
 }
