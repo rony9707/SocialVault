@@ -1,8 +1,10 @@
+import type { CameraAspectRatio, CameraFilterId } from './cameraFeatures';
+
 export type CameraAccessState = 'loading' | 'unauthorized' | 'authorized';
 
 export type CameraFacing = 'front' | 'back';
 
-export type CameraFlashOption = 'off' | 'auto' | 'on';
+export type CameraFlashOption = 'off' | 'auto' | 'on' | 'screen';
 
 export type CapturedShot = {
   id: string;
@@ -11,6 +13,10 @@ export type CapturedShot = {
   height: number;
   frameCode: string;
   capturedAt: number;
+  aspectRatio?: CameraAspectRatio;
+  filterId?: CameraFilterId;
+  zoomLabel?: string;
+  mirrored?: boolean;
 };
 
 export type CameraRollState = {
@@ -46,6 +52,8 @@ export function getFlashLabel(mode: CameraFlashOption): string {
       return 'Flash: On';
     case 'auto':
       return 'Flash: Auto';
+    case 'screen':
+      return 'Flash: Screen';
     default:
       return 'Flash: Off';
   }

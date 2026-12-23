@@ -1,4 +1,5 @@
 import { ENV } from '../config/env';
+import { logApiError, logApiRequest, logApiResponse } from '../utils/logger';
 
 export class ApiError extends Error {
   status: number;
@@ -23,10 +24,19 @@ export async function apiRequest<T>(
   const controller = new AbortController();
   const timeoutMs = options.timeoutMs ?? ENV.REQUEST_TIMEOUT_MS;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const method = options.method ?? 'GET';
+  const url = `${ENV.API_URL}${path}`;
+  const startedAt = Date.now();
+
+  logApiRequest({
+    method,
+    url,
+    hasToken: Boolean(options.token),
+    timeoutMs,
+  });
 
   try {
-    const method = options.method ?? 'GET';
-    const response = await fetch(`${ENV.API_URL}${path}`, {
+    const response = await fetch(url, {
       method,
       cache: 'no-store',
       headers: {
@@ -45,21 +55,51 @@ export async function apiRequest<T>(
       body = null;
     }
 
+    const durationMs = Date.now() - startedAt;
+
     if (!response.ok) {
-      throw new ApiError(
-        body?.message || `Request failed (${response.status})`,
-        response.status,
-      );
+      const message = body?.message || `Request failed (${response.status})`;
+      logApiError({
+        method,
+        url,
+        durationMs,
+        reason: 'http',
+        status: response.status,
+        message,
+      });
+      throw new ApiError(message, response.status);
     }
+
+    logApiResponse({
+      method,
+      url,
+      status: response.status,
+      durationMs,
+    });
 
     return body as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
+    const durationMs = Date.now() - startedAt;
     if ((error as Error).name === 'AbortError') {
+      logApiError({
+        method,
+        url,
+        durationMs,
+        reason: 'timeout',
+        message: 'The server took too long to respond.',
+      });
       throw new Error('The server took too long to respond.');
     }
     const baseMessage =
       'Cannot reach the server. Check your connection and API URL.';
+    logApiError({
+      method,
+      url,
+      durationMs,
+      reason: 'network',
+      message: error instanceof Error ? error.message : String(error),
+    });
     throw new Error(ENV.IS_DEV ? `${baseMessage} (${ENV.API_URL})` : baseMessage);
   } finally {
     clearTimeout(timer);

@@ -45,6 +45,26 @@ cd backend && npm run build
 cd ../frontend && npm run build
 ```
 
+## Mobile App (Expo)
+
+The mobile app under `mobile/` uses two environment files selected automatically by `NODE_ENV`:
+
+- `mobile/.env.development` — local backend (`http://localhost:4000`). On a physical phone in dev mode, `localhost` is automatically swapped for your Expo host's LAN IP. For an Android emulator, use `http://10.0.2.2:4000`.
+- `mobile/.env.production` — deployed backend (`https://socialvault-x9hv.onrender.com`, also the default fallback when unset).
+
+Machine-specific overrides can go in `mobile/.env.development.local` or `mobile/.env.production.local` (gitignored). `mobile/eas.json` leaves `EXPO_PUBLIC_API_URL` unset so EAS build profiles respect these env files.
+
+Run from `mobile/` after `npm install`:
+
+| Command | Mode | Env file |
+| --- | --- | --- |
+| `npm run start:dev` (`android:dev`, `ios:dev`, `web:dev`) | Development | `.env.development` |
+| `npm run start:prod` (`android:prod`, `ios:prod`, `web:prod`) | Production (`--no-dev --minify`) | `.env.production` |
+| `npm run export:dev` | Development export (`--dev`) | `.env.development` |
+| `npm run export:prod` | Production export | `.env.production` |
+
+Each script prints a startup banner in the terminal showing the active mode, env files found, resolved backend URL, and the exact source supplying `EXPO_PUBLIC_API_URL`. In development mode, the app also logs runtime config, outgoing/incoming API calls with status and duration, and auth lifecycle events (with tokens omitted and Clerk publishable keys masked). Verbose runtime API logs are disabled in production builds.
+
 This repository includes backend foundations for authentication, users, groups, invitations, photos, MongoDB models, ImageKit uploads, and Socket.IO. External services require valid environment configuration and are not available until credentials are supplied.
 
 ## Backend API

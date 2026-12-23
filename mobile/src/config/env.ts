@@ -1,5 +1,7 @@
-const DEFAULT_API_PORT = '4000';
-const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+import envDefaults from './envDefaults.json';
+
+const DEFAULT_API_URL = envDefaults.defaultApiUrl;
+const LOCAL_HOSTNAMES = new Set(envDefaults.localHostnames);
 
 export const IS_DEV = Boolean((globalThis as { __DEV__?: boolean }).__DEV__);
 
@@ -53,20 +55,17 @@ export function resolveApiUrl({
   isDev?: boolean;
 } = {}): string {
   const raw = configuredUrl ? stripTrailingSlashes(configuredUrl) : '';
-  const fallback = `http://localhost:${DEFAULT_API_PORT}`;
+
+  if (!raw) {
+    return DEFAULT_API_URL;
+  }
 
   if (!isDev) {
-    return raw || fallback;
+    return raw;
   }
 
   const expoHost = hostUri ? extractHost(hostUri) : null;
   const hasLanHost = Boolean(expoHost && !LOCAL_HOSTNAMES.has(expoHost));
-
-  if (!raw) {
-    return hasLanHost && expoHost
-      ? `http://${formatHostForUrl(expoHost)}:${DEFAULT_API_PORT}`
-      : fallback;
-  }
 
   try {
     const parsed = new URL(raw);
@@ -78,6 +77,52 @@ export function resolveApiUrl({
   } catch {
     return raw;
   }
+}
+
+export type ApiConfigSource = 'default' | 'env' | 'env (LAN rewrite)';
+
+export type ApiConfigInfo = {
+  configuredUrl: string | null;
+  apiUrl: string;
+  source: ApiConfigSource;
+  hostUri: string | null;
+  isDev: boolean;
+  nodeEnv: string;
+  requestTimeoutMs: number;
+  logoutTimeoutMs: number;
+};
+
+export function getApiConfigInfo({
+  configuredUrl = process.env.EXPO_PUBLIC_API_URL,
+  hostUri = IS_DEV ? getExpoHostUri() : undefined,
+  isDev = IS_DEV,
+  nodeEnv = process.env.NODE_ENV,
+}: {
+  configuredUrl?: string;
+  hostUri?: string;
+  isDev?: boolean;
+  nodeEnv?: string;
+} = {}): ApiConfigInfo {
+  const raw = configuredUrl ? stripTrailingSlashes(configuredUrl) : '';
+  const apiUrl = resolveApiUrl({ configuredUrl, hostUri, isDev });
+
+  let source: ApiConfigSource = 'env';
+  if (!raw) {
+    source = 'default';
+  } else if (apiUrl !== raw) {
+    source = 'env (LAN rewrite)';
+  }
+
+  return {
+    configuredUrl: raw || null,
+    apiUrl,
+    source,
+    hostUri: hostUri ?? null,
+    isDev,
+    nodeEnv: nodeEnv ?? '(unset)',
+    requestTimeoutMs: ENV.REQUEST_TIMEOUT_MS,
+    logoutTimeoutMs: ENV.LOGOUT_TIMEOUT_MS,
+  };
 }
 
 export const ENV = {

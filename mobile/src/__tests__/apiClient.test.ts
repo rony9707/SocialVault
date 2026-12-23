@@ -191,10 +191,14 @@ describe('apiRequest', () => {
 });
 
 describe('resolveApiUrl', () => {
-  it('uses the Expo host IP on port 4000 in dev when unset', () => {
+  it('uses the deployed backend URL when unset', () => {
     assert.equal(
       resolveApiUrl({ configuredUrl: '', hostUri: '192.168.0.108:8081', isDev: true }),
-      'http://192.168.0.108:4000',
+      'https://socialvault-x9hv.onrender.com',
+    );
+    assert.equal(
+      resolveApiUrl({ configuredUrl: '', hostUri: '192.168.0.108:8081', isDev: false }),
+      'https://socialvault-x9hv.onrender.com',
     );
   });
 
@@ -246,10 +250,10 @@ describe('resolveApiUrl', () => {
     );
   });
 
-  it('formats IPv6 Expo hostUri cleanly', () => {
+  it('formats IPv6 Expo hostUri cleanly when localhost is configured', () => {
     assert.equal(
       resolveApiUrl({
-        configuredUrl: '',
+        configuredUrl: 'http://localhost:4000',
         hostUri: '[fd00::1]:8081',
         isDev: true,
       }),

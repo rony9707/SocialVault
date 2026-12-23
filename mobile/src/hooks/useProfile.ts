@@ -8,6 +8,7 @@ import {
 } from '../services/authService';
 import type { Profile } from '../types/auth';
 import { errorText } from '../utils/clerkError';
+import { logAuthEvent } from '../utils/logger';
 
 type ProfileStatus = 'loading' | 'ready' | 'error';
 
@@ -39,6 +40,7 @@ export function useProfile() {
         }
 
         // Create or update the local SocialVault user and update lastLogin.
+        logAuthEvent('Syncing session with backend (/auth/login)');
         const login = await loginWithBackend(token);
         if (!login.authenticated) {
           throw new Error(login.message || 'Backend authentication failed.');
@@ -46,13 +48,16 @@ export function useProfile() {
 
         const response = await getProfile(token);
         if (!cancelled) {
+          logAuthEvent('Profile loaded');
           setProfile(response.data);
           setStatus('ready');
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(errorText(err, 'Unable to load your profile.'));
+          const message = errorText(err, 'Unable to load your profile.');
+          logAuthEvent(`Profile load failed: ${message}`);
+          setError(message);
           setStatus('error');
         }
       });

@@ -46,6 +46,7 @@ export function useResponsive() {
   return {
     isCompact,
     isPhone,
+    isLandscape,
     isShortHeight,
     isCompactSplit,
     isWide,
