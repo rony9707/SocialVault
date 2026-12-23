@@ -15,7 +15,18 @@ export const logger = (...args: unknown[]) => {
     const callerLine =
       stack && stack.length > 1 ? stack[1].trim() : "Unknown caller";
 
-    console.log(`[LOG FROM]: ${callerLine}`);
+    const timestamp = new Date().toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Kolkata",
+    });
+
+    console.log(`[${timestamp}] [LOG FROM]: ${callerLine}`);
     console.log(...args);
   }
 };
