@@ -4,14 +4,26 @@ import { requireAuth } from "../middleware/authetication.middleware";
 import { userSearch } from "../controller/user/usersearch.controller";
 import { logout } from "../controller/user/logout.controller";
 import { getProfile } from "../controller/user/profile.controller";
+import runApiPrechecks from "../common/functions/common.functions";
+import { globalConfig } from "../config/global.config";
+import { logger } from "../utils/logger.util";
 const authRouter = Router();
 
 authRouter.get("/config", (_req, res) => {
+  //Run API Prechecks
+  const precheckResult = runApiPrechecks({
+    request: _req,
+    response: res,
+    APIKeyCheck: globalConfig.enableLoginAPI,
+  });
+  if (!precheckResult) return;
+
   const publishableKey =
     process.env.CLERK_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
   if (!publishableKey) {
+    logger("CLERK_PUBLISHABLE_KEY is not configured");
     return res.status(500).json({
       success: false,
       message: "CLERK_PUBLISHABLE_KEY is not configured",

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Group } from "../../models/group.model";
-import { devLogger } from "../../utils/logger.util";
+import { logger } from "../../utils/logger.util";
 import runApiPrechecks from "../../common/functions/common.functions";
 import { globalConfig } from "../../config/global.config";
 import { getPagination, getPaginationMeta } from "../../utils/pagenation.util";
@@ -11,10 +11,14 @@ export const getGroup = async (req: Request, res: Response) => {
   try {
     const group = await Group.findById(req.params.groupId);
     if (!group) {
-      return res.status(404).json({ success: false, message: "Group not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Group not found" });
     }
     if (!group.createdBy) {
-      return res.status(500).json({ success: false, message: "Group creator data is missing" });
+      return res
+        .status(500)
+        .json({ success: false, message: "Group creator data is missing" });
     }
 
     const userId = (req as any).user?.userId;
@@ -36,10 +40,16 @@ export const getGroup = async (req: Request, res: Response) => {
     const isCreator = group.createdBy.userId === userId;
 
     const hasAccess = group.access.some(
-      (accessEmail: string) => accessEmail.toLowerCase() === email.toLowerCase(),
+      (accessEmail: string) =>
+        accessEmail.toLowerCase() === email.toLowerCase(),
     );
     if (!isCreator && !hasAccess) {
-      return res.status(403).json({ success: false, message: "You do not have access to this group" });
+      return res
+        .status(403)
+        .json({
+          success: false,
+          message: "You do not have access to this group",
+        });
     }
 
     const invitations = isAdmin
@@ -57,8 +67,10 @@ export const getGroup = async (req: Request, res: Response) => {
       invitations,
     });
   } catch (error) {
-    devLogger("Get Group Error:", error);
-    return res.status(500).json({ success: false, message: "Internal Server Error" });
+    logger("Get Group Error:", error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error" });
   }
 };
 
@@ -81,11 +93,10 @@ export const getGroups = async (req: Request, res: Response) => {
       primaryEmail?.emailAddress ||
       authenticatedUser?.primaryEmailAddress?.emailAddress ||
       "";
-    const email =
-      requestedEmail === "me" ? authenticatedEmail : requestedEmail;
+    const email = requestedEmail === "me" ? authenticatedEmail : requestedEmail;
 
     if (requestedEmail === "me" && !email) {
-      devLogger("Get Groups Failed: Authenticated user email is required");
+      logger("Get Groups Failed: Authenticated user email is required");
       return res.status(400).json({
         success: false,
         message: "Authenticated user email is required",
@@ -95,7 +106,7 @@ export const getGroups = async (req: Request, res: Response) => {
     const type = (req.query.type as string) || "all"; // created | shared | all
 
     if (!email) {
-      devLogger("Get Groups Failed: User email is required");
+      logger("Get Groups Failed: User email is required");
       return res.status(400).json({
         success: false,
         message: "Email is required",
@@ -113,20 +124,15 @@ export const getGroups = async (req: Request, res: Response) => {
     // Dynamic filter based on type
     if (type === "created") {
       filter = { "createdBy.email": email };
-    } 
-    else if (type === "shared") {
+    } else if (type === "shared") {
       filter = {
         access: email,
         "createdBy.email": { $ne: email }, // exclude own groups
       };
-    } 
-    else {
+    } else {
       // default: all
       filter = {
-        $or: [
-          { "createdBy.email": email },
-          { access: email }
-        ],
+        $or: [{ "createdBy.email": email }, { access: email }],
       };
     }
 
@@ -162,11 +168,15 @@ export const getGroups = async (req: Request, res: Response) => {
 
     const userId = (req as any).user?.userId;
     const localUser = await User.findOne({ clerkId: userId }).lean();
-    const mainGroupId = localUser?.mainGroupId ? String(localUser.mainGroupId) : "";
+    const mainGroupId = localUser?.mainGroupId
+      ? String(localUser.mainGroupId)
+      : "";
     const groupsWithInvitations = groups.map((group) => {
       const isAdmin =
         group.createdBy?.userId === userId ||
-        ((group as any).admins || []).some((admin: any) => admin.userId === userId);
+        ((group as any).admins || []).some(
+          (admin: any) => admin.userId === userId,
+        );
       return {
         ...group.toObject(),
         isMain: String(group._id) === mainGroupId,
@@ -178,17 +188,16 @@ export const getGroups = async (req: Request, res: Response) => {
       };
     });
 
-    devLogger(`Found ${groups.length} groups for email: ${email}, type: ${type}`);
+    logger(`Found ${groups.length} groups for email: ${email}, type: ${type}`);
 
     return res.json({
       success: true,
-      type, 
+      type,
       data: groupsWithInvitations,
       meta,
     });
-
   } catch (error) {
-    devLogger("Get Groups Error:", error);
+    logger("Get Groups Error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",

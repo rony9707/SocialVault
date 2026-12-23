@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { GroupInvitation } from "../../models/groupInvitation.model";
+import { logger } from "../../utils/logger.util";
 
 export const getUserNotifications = async (req: Request, res: Response) => {
   try {
@@ -9,7 +10,9 @@ export const getUserNotifications = async (req: Request, res: Response) => {
       recipientUserId: userId,
     }).sort({ createdAt: -1 });
 
-    const unreadCount = notifications.filter((notification: any) => !notification.isSeen).length;
+    const unreadCount = notifications.filter(
+      (notification: any) => !notification.isSeen,
+    ).length;
 
     return res.status(200).json({
       success: true,
@@ -23,6 +26,7 @@ export const getUserNotifications = async (req: Request, res: Response) => {
       unreadCount,
     });
   } catch (error) {
+    logger("Get Group Notifications Error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",

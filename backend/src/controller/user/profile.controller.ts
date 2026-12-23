@@ -1,34 +1,32 @@
 import { Request, Response } from "express";
 import { User } from "../../models/user.model";
+import { logger } from "../../utils/logger.util";
 
 export const getProfile = async (req: Request, res: Response) => {
   try {
-    const { userId, user } = (req as any).user;
+    const { userId } = (req as any).user;
     const localUser = await User.findOne({ clerkId: userId }).lean();
-    const primaryEmail =
-      user.emailAddresses?.find(
-        (email: any) => email.id === user.primaryEmailAddressId,
-      ) || user.emailAddresses?.[0];
-    const fullName =
-      [user.firstName, user.lastName].filter(Boolean).join(" ") ||
-      localUser?.name ||
-      "SocialVault user";
+
+    if (!localUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
 
     return res.json({
       success: true,
       data: {
-        clerkId: userId,
-        fullName,
-        imageUrl: user.imageUrl || null,
-        primaryEmailAddress: primaryEmail
-          ? { emailAddress: primaryEmail.emailAddress }
-          : null,
-        createdAt: user.createdAt,
-        lastLogin: localUser?.lastLogin || null,
+        clerkId: localUser.clerkId,
+        fullName: localUser.name || "SocialVault user",
+        imageUrl: localUser.imageUrl || null,
+        primaryEmailAddress: { emailAddress: localUser.email },
+        createdAt: localUser.createdDate,
+        lastLogin: localUser.lastLogin || null,
       },
     });
   } catch (error) {
-    console.error("Profile Controller Error:", error);
+    logger("Profile Controller Error:", error);
     return res.status(500).json({
       success: false,
       message: "Internal Server Error",

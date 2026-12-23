@@ -2,6 +2,7 @@ import http from "node:http";
 import { verifyToken } from "@clerk/backend";
 import { Server } from "socket.io";
 import { User } from "./models/user.model";
+import { logger } from "./utils/logger.util";
 
 let io: Server | undefined;
 
@@ -10,10 +11,12 @@ export function emitToUser(clerkId: string, event: string, payload: unknown) {
 }
 
 export function attachWebsocket(server: http.Server) {
-  const allowedOrigins = (process.env.CORS_ORIGINS ||
+  const allowedOrigins = (
+    process.env.CORS_ORIGINS ||
     process.env.FRONTEND_URL ||
     process.env.frontEndConnectionString ||
-    "http://localhost:4200")
+    "http://localhost:4200"
+  )
     .split(",")
     .map((origin) => origin.trim());
 
@@ -25,7 +28,9 @@ export function attachWebsocket(server: http.Server) {
           const hostname = new URL(origin || "").hostname;
           isPrivateNetworkOrigin =
             /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(hostname);
-        } catch {}
+        } catch (error) {
+          logger("Invalid WebSocket origin:", origin, error);
+        }
         callback(
           null,
           !origin ||
@@ -59,15 +64,20 @@ export function attachWebsocket(server: http.Server) {
           );
         }
       }
-    } catch {
+    } catch (error) {
+      logger("WebSocket authentication Error:", error);
       socket.disconnect(true);
       return;
     }
 
-    socket.on("join_group", (groupId: string) => socket.join(`group:${groupId}`));
+    socket.on("join_group", (groupId: string) =>
+      socket.join(`group:${groupId}`),
+    );
 
-    socket.on("leave_group", (groupId: string) => socket.leave(`group:${groupId}`));
-    
+    socket.on("leave_group", (groupId: string) =>
+      socket.leave(`group:${groupId}`),
+    );
+
     socket.on("disconnect", async () => {
       if (!clerkId) return;
       const userSockets = socketsByUser.get(clerkId) || new Set<string>();
@@ -77,10 +87,14 @@ export function attachWebsocket(server: http.Server) {
         return;
       }
       socketsByUser.delete(clerkId);
+      try {
         await User.updateOne(
           { clerkId },
           { $set: { isOnline: false, lastSeen: new Date() } },
         );
+      } catch (error) {
+        logger("WebSocket disconnect user update Error:", error);
+      }
     });
   });
 

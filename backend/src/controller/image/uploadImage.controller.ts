@@ -3,6 +3,9 @@ import multer from "multer";
 import { imagekit } from "../../config/imagekit.config";
 import { GroupImage } from "../../models/groupImage.model";
 import { authenticatedEmail, canAccessGroup } from "./groupAccess";
+import runApiPrechecks from "../../common/functions/common.functions";
+import { globalConfig } from "../../config/global.config";
+import { logger } from "../../utils/logger.util";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -16,14 +19,26 @@ export const uploadImage = [
   upload.single("image"),
   async (req: Request, res: Response) => {
     try {
+      //Run API Prechecks
+      const precheckResult = runApiPrechecks({
+        request: req,
+        response: res,
+        APIKeyCheck: globalConfig.enableImageUploadAPI,
+      });
+      if (!precheckResult) return;
+
       if (!req.file) {
-        return res.status(400).json({ success: false, message: "One image is required" });
+        return res
+          .status(400)
+          .json({ success: false, message: "One image is required" });
       }
 
       const groupId = req.body.groupId;
       const group = await canAccessGroup(req, groupId);
       if (!group) {
-        return res.status(404).json({ success: false, message: "Group not found or inaccessible" });
+        return res
+          .status(404)
+          .json({ success: false, message: "Group not found or inaccessible" });
       }
 
       const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -48,6 +63,7 @@ export const uploadImage = [
 
       return res.status(201).json({ success: true, data: image });
     } catch (error) {
+      logger("Upload Image Error:", error);
       const message = error instanceof Error ? error.message : "Upload failed";
       return res.status(500).json({ success: false, message, error: message });
     }
